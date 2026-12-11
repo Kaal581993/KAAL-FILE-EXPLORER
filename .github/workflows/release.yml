@@ -142,7 +142,7 @@ jobs:
           path: dist/*
 
   build-macos-arm64:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -181,20 +181,7 @@ jobs:
           cp target/release/kaaal-file-explorer "${APP}/Contents/MacOS/kaaal-file-explorer"
           cp -r qml "${APP}/Contents/Resources/qml"
           cp data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg "${APP}/Contents/Resources/kaaal-file-explorer.svg"
-          cat > "${APP}/Contents/Info.plist" << PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>CFBundleExecutable</key><string>kaaal-file-explorer</string>
-            <key>CFBundleIdentifier</key><string>org.kaal.FileExplorer</string>
-            <key>CFBundleName</key><string>KaaL File Explorer</string>
-            <key>CFBundleVersion</key><string>${VERSION}</string>
-            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-            <key>NSHighResolutionCapable</key><true/>
-          </dict>
-          </plist>
-          PLIST
+          PLIST_OUT="${APP}/Contents/Info.plist" VERSION="${VERSION}" python3 -c 'import os; v=os.environ["VERSION"]; open(os.environ["PLIST_OUT"],"w").write(f"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleExecutable</key><string>kaaal-file-explorer</string>\n  <key>CFBundleIdentifier</key><string>org.kaal.FileExplorer</string>\n  <key>CFBundleName</key><string>KaaL File Explorer</string>\n  <key>CFBundleVersion</key><string>{v}</string>\n  <key>CFBundleShortVersionString</key><string>{v}</string>\n  <key>NSHighResolutionCapable</key><true/>\n</dict>\n</plist>\n")'
           macdeployqt "${APP}" -qmldir=qml
           hdiutil create -volname "KaaL File Explorer" -srcfolder "${APP}" -ov -format UDZO "dist/kaaal-file-explorer-${VERSION}-macos-arm64.dmg"
 
@@ -205,6 +192,7 @@ jobs:
 
   publish-release:
     needs: [build-linux-x86_64, build-windows-x86_64, build-macos-arm64]
+    if: always() && (needs.build-linux-x86_64.result == 'success' || needs.build-windows-x86_64.result == 'success' || needs.build-macos-arm64.result == 'success')
     runs-on: ubuntu-24.04
     steps:
       - name: Download build artifacts
