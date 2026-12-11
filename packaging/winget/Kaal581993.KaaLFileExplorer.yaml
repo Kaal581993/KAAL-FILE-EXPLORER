@@ -22,6 +22,6 @@ Installers:
       - RelativeFilePath: kaaal-file-explorer.exe
         PortableCommandAlias: kaaal-file-explorer
     InstallerUrl: https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-windows-x86_64.zip
-    InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+    InstallerSha256: 44C30B7F9D3649E5A9B41E9952BE6020148BB48516CC211617CA3B04FF9A85F7
 ManifestType: singleton
 ManifestVersion: 1.6.0

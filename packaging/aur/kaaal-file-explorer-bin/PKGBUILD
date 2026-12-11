@@ -13,7 +13,7 @@ optdepends=('qt6-multimedia-ffmpeg: FFmpeg multimedia backend'
 provides=('kaaal-file-explorer')
 conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-git')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('b0afffc050d063604166d110c829e23cf0bc0b9800ae1f8d40982e365fe8aae8')
 
 package() {
     cd "${srcdir}/kaaal-file-explorer-${pkgver}-linux-x86_64"
