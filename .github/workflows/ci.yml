@@ -27,7 +27,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.2'
-          modules: 'qtmultimedia qtpdf qtsvg qtdeclarative'
+          modules: 'qtmultimedia qtpdf qtimageformats qtshadertools'
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
