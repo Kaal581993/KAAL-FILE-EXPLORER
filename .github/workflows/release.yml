@@ -19,7 +19,7 @@ env:
 
 jobs:
   build-linux-x86_64:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
@@ -87,7 +87,7 @@ jobs:
           cp -r data/icons/hicolor/* "${DEB_DIR}/usr/share/icons/hicolor/"
           cp data/kaaal-file-explorer.desktop.in "${DEB_DIR}/usr/share/applications/kaaal-file-explorer.desktop"
           sed -i 's|Exec=kaaal-file-explorer|Exec=/usr/bin/kaaal-file-explorer|g' "${DEB_DIR}/usr/share/applications/kaaal-file-explorer.desktop"
-          printf 'Package: kaaal-file-explorer\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: amd64\nDepends: libqt6core6t64, libqt6qml6, libqt6quick6, libqt6multimedia6, ffmpeg, poppler-utils\nMaintainer: Kaal581993 <viral.prajapati.nmims@gmail.com>\nDescription: Cross-platform Rust + Qt 6/QML File Explorer, Utility Suite & All-in-One Studio\n' "${VERSION}" > "${DEB_DIR}/DEBIAN/control"
+          printf 'Package: kaaal-file-explorer\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: amd64\nDepends: libqt6core6t64 | libqt6core6, libqt6qml6, libqt6quick6, libqt6multimedia6, ffmpeg, poppler-utils\nMaintainer: Kaal581993 <viral.prajapati.nmims@gmail.com>\nDescription: Cross-platform Rust + Qt 6/QML File Explorer, Utility Suite & All-in-One Studio\n' "${VERSION}" > "${DEB_DIR}/DEBIAN/control"
           dpkg-deb --build "${DEB_DIR}" "dist/kaaal-file-explorer_${VERSION}_amd64.deb"
 
       - uses: actions/upload-artifact@v4
