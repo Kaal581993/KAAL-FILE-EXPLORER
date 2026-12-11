@@ -47,6 +47,7 @@ if [ "${BUNDLE_QT}" = "true" ]; then
         wget -q "https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/${PLUGIN_QT}" -O "${PLUGIN_QT}"
         chmod +x "${PLUGIN_QT}"
     fi
+    export APPIMAGE_EXTRACT_AND_RUN=1
     export QML_SOURCES_PATHS="${PWD}/qml"
     export OUTPUT="${APP_NAME}-${VERSION}-${ARCH}.AppImage"
     ./"${LINUXDEPLOY}" --appimage-extract-and-run --appdir "${APPDIR}" --plugin qt --output appimage

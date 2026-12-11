@@ -36,7 +36,7 @@ notify = { version = "6.1", features = ["mio"] }
 
 # Networking for LAN sharing
 tokio-tungstenite = { version = "0.21", features = ["native-tls", "tokio-rustls"] }
-local-ip-address = "0.2"
+local-ip-address = "0.6"
 mdns-sd = "0.13"
 ipnet = "2.7"
 

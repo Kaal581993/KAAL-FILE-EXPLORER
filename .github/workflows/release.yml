@@ -35,8 +35,8 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            cmake ninja-build pkg-config wget fuse libfuse2t64 \
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            cmake ninja-build pkg-config wget \
             libssl-dev libudev-dev libxkbcommon-dev libwayland-dev \
             libgl1-mesa-dev libvulkan-dev ffmpeg poppler-utils
 
@@ -171,6 +171,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build release binary
+        env:
+          CFLAGS: -Wno-implicit-function-declaration
+          CXXFLAGS: -Wno-implicit-function-declaration
         run: cargo build --release --bin kaaal-file-explorer
 
       - name: Create .app bundle & DMG
