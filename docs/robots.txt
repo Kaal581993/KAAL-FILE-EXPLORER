@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kaal581993.github.io/KAAL-FILE-EXPLORER/sitemap.xml

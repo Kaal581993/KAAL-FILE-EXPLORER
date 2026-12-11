@@ -5,8 +5,22 @@ edition = "2021"
 description = "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Studio built with Rust and Qt 6/QML"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
-homepage = "https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
+homepage = "https://kaal581993.github.io/KAAL-FILE-EXPLORER/"
 documentation = "https://github.com/Kaal581993/KAAL-FILE-EXPLORER#readme"
+exclude = [
+    ".github/**",
+    "build/**",
+    "docs/**",
+    "packaging/**",
+    "scripts/**",
+    "skills/**",
+    "CMakeLists.txt",
+    "build.sh",
+    "create-appimage.sh",
+    "gcc16-toolchain.cmake",
+    "installer.sh",
+    "kaaal-file-explorer.sh",
+]
 readme = "README.md"
 keywords = ["file-manager", "qt6", "qml", "wayland", "desktop"]
 categories = ["filesystem", "gui", "multimedia"]

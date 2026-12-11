@@ -1,61 +1,59 @@
-# Community Launch & Package Registry Submission Kit
+# Community Launch, Registry & Search Indexing Guide
 
-This guide provides ready-to-submit snippets for curated lists, package registries, and launch posts once `v0.1.0` CI release artifacts are built.
-
----
-
-## 1. Curated GitHub Lists (PR Snippets)
-
-### `awesome-rust` (`Applications -> File managers`)
-```markdown
-- [KaaL File Explorer](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) - Cross-platform Rust + Qt 6/QML file explorer featuring native Wayland rendering, Dolphin-inspired split view/terminal/inspector, encrypted LAN Airdrop, system cleaners, and an All-in-One Studio.
-```
-
-### `awesome-qt` (`Applications / Utilities`)
-```markdown
-- [KaaL File Explorer](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) - Hardware-accelerated Qt 6 / QML desktop file manager backed by Rust (`qmetaobject`, `tokio`, `ring`, `QtMultimedia`, `QtQuick.Pdf`) for Linux Wayland, macOS, and Windows.
-```
-
-### `awesome-wayland` (`File Managers`)
-```markdown
-- [KaaL File Explorer](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) - Wayland-native Rust + Qt 6/QML file explorer with adaptive system icons, split pane, embedded terminal, encrypted LAN sharing, and built-in document/media studio.
-```
+Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0)), this checklist orders every upstream submission accurately by eligibility rules and authentication requirements.
 
 ---
 
-## 2. Targeted Launch Posts
+## 1. Upstream Package Registries
 
-### `r/rust` & Lobsters
-**Title:** `Show r/rust: KaaL File Explorer — a 7.3 MB Rust + Qt 6/QML file manager, LAN Airdrop & All-in-One Studio (~0.25% idle CPU, 50k files in 2.6s)`
+- **WinGet (`microsoft/winget-pkgs`)** — Eligible immediately (no star threshold):
+  - Multi-file `1.12.0` manifests verified with `v0.1.0` SHA-256 are ready at `packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.0/`.
+- **Arch Linux AUR (`kaaal-file-explorer-bin` & `kaaal-file-explorer-git`)** — Eligible immediately (requires AUR SSH key):
+  - Ready with `.SRCINFO` in `packaging/aur/kaaal-file-explorer-bin/` and `packaging/aur/kaaal-file-explorer-git/`.
+  - Push once your AUR SSH key is added to `~/.ssh/`:
+    ```bash
+    git clone ssh://aur@aur.archlinux.org/kaaal-file-explorer-bin.git /tmp/aur-bin
+    cp packaging/aur/kaaal-file-explorer-bin/{PKGBUILD,.SRCINFO} /tmp/aur-bin/
+    cd /tmp/aur-bin && git add PKGBUILD .SRCINFO && git commit -m "Initial upload v0.1.0" && git push
+    ```
+- **crates.io (`kaaal-file-explorer`)** — Eligible immediately (`cargo publish --dry-run` verified):
+  - Run `cargo login <CRATES_IO_TOKEN>` then:
+    ```bash
+    cargo publish
+    ```
+- **Personal Homebrew Tap & Scoop Bucket** — Recommended immediately (official `Homebrew/homebrew-cask` & `ScoopInstaller/Extras` require >=75 GitHub stars):
+  - Create `Kaal581993/homebrew-tap` containing `Casks/kaaal-file-explorer.rb` -> `brew install --cask kaal581993/tap/kaaal-file-explorer`
+  - Create `Kaal581993/scoop-bucket` containing `bucket/kaaal-file-explorer.json` -> `scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket && scoop install kaaal-file-explorer`
 
-Key talking points:
-- Built in Rust (`qmetaobject` + `tokio` + `aes-gcm` + `mdns-sd` + `image`) with embedded Qt 6/QML UI (`7.3 MB` stripped LTO binary, zero Electron/Chromium).
-- **Lazy-loaded QML architecture**: `StudioWindow.qml` (`QtMultimedia`/FFmpeg + `QtQuick.Pdf`) stays unloaded behind a QML `Loader` until opened; Tokio mDNS/TLS listeners park on kernel epoll/kqueue (`0.25%` idle CPU).
-- Real Wayland benchmarks on Linux (`i7-10510U`, 50,000 files): `2,612 ms` load+settle vs KDE Dolphin `2,621 ms`, `1,507 ms` Home cold start vs Dolphin `2,013 ms`.
-- Video walkthrough: `docs/videos/workflow.mp4`
+---
 
-### `r/kde` & `r/linux`
-**Title:** `KaaL File Explorer v0.1.0 — Wayland-native Rust + Qt6 explorer with Dolphin Split View, Inspector/Checksums, Cache Cleaner & All-in-One Studio`
+## 2. Curated Lists & Search Engine Indexing
 
-Key talking points:
-- Native Plasma Wayland shell integration (auto-disables `FramelessWindowHint` on Wayland compositors so windows render natively without ghost/headless state).
-- Respects `kdeglobals` / GTK theme & system icon packs automatically (`Breeze`, `Papirus`, `Adwaita`, or built-in KaaL gradient SVGs).
-- Includes Dolphin's Dual-Pane Split View (`F3`), Metadata + MD5/SHA-256 Inspector (`F11`), Embedded Terminal (`Shift+F4`), Cache Cleaner with review-before-delete, Large Files Scanner, Orphan/App Uninstaller (`pacman -Qdtq`/Flatpak/`deborphan`), and All-in-One Docs/PDF/EPUB/Krita-Image/FFmpeg-Video Studio.
+- **Google / Bing Indexing (GitHub Pages)**:
+  - Static landing page + OpenGraph + Schema.org `SoftwareApplication` JSON-LD + `sitemap.xml` live in `docs/`.
+  - Submit `https://kaal581993.github.io/KAAL-FILE-EXPLORER/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters) for fast crawling.
+- **`awesome-wayland` (`natpen/awesome-wayland`)** — Eligible immediately (no star minimum; uses `[Title](url) — Description`):
+  ```markdown
+  * [KaaL File Explorer](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) — Native Wayland Rust + Qt 6/QML file explorer featuring Dolphin-inspired split view/terminal/inspector, encrypted LAN Airdrop, system cleaners, and an All-in-One Studio.
+  ```
+- **`awesome-rust` (`rust-unofficial/awesome-rust`)** — Submit **after** reaching **>50 GitHub stars or >2,000 crates.io downloads** (per `CONTRIBUTING.md`):
+  ```markdown
+  - [Kaal581993/KAAL-FILE-EXPLORER](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) [[kaaal-file-explorer](https://crates.io/crates/kaaal-file-explorer)] - Cross-platform Rust + Qt 6/QML file explorer featuring native Wayland rendering, Dolphin-inspired split view, encrypted LAN Airdrop, and All-in-One Studio.
+  ```
+
+---
+
+## 3. Targeted Launch Posts (Ready-to-Paste)
 
 ### Hacker News (`Show HN`)
-**Title:** `Show HN: KaaL File Explorer – Native Rust + Qt 6 file manager, LAN Airdrop, and Studio (7.3 MB binary)`
+- **Title:** `Show HN: KaaL File Explorer – Native Rust + Qt 6 file manager, LAN Airdrop, and Studio (7.3 MB)`
+- **URL:** `https://github.com/Kaal581993/KAAL-FILE-EXPLORER`
 
----
-
-## 3. Package Registry Publishing Commands
-
-- **AUR (`kaaal-file-explorer-bin` & `kaaal-file-explorer-git`)**:
-  Push `packaging/aur/kaaal-file-explorer-{bin,git}/{PKGBUILD,.SRCINFO}` after updating `sha256sums` from `SHA256SUMS.txt` attached to the `v0.1.0` GitHub Release.
-- **WinGet**: Update `InstallerSha256` in `packaging/winget/Kaal581993.KaaLFileExplorer.yaml` from the Windows zip release and open a PR to `microsoft/winget-pkgs` (`manifests/k/Kaal581993/KaaLFileExplorer/0.1.0/`).
-- **Scoop**: Update `hash` in `packaging/scoop/kaaal-file-explorer.json` and submit to your bucket / `ScoopInstaller/Extras`.
-- **Homebrew**: Tap/PR `packaging/homebrew/kaaal-file-explorer.rb` to `homebrew-cask`.
-- **crates.io**:
-  ```bash
-  cargo publish --dry-run
-  cargo publish
-  ```
+### `r/rust`, `r/kde`, `r/linux`, and Lobsters
+- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v0.1.0 — 7.3 MB Rust + Qt 6/QML file manager, LAN Airdrop & All-in-One Studio (~0.25% idle CPU, 50k files in 2.6s)`
+- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v0.1.0 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View, SHA-256 Inspector, Cache Cleaner & All-in-One Studio`
+- Key metrics from `./scripts/benchmark.sh` on KDE Plasma Wayland (`Intel Core i7-10510U`):
+  - `7.3 MB` stripped LTO binary (`0.25%` idle CPU; `StudioWindow.qml` + `QtMultimedia`/FFmpeg/`QtQuick.Pdf` lazy-loaded behind a QML `Loader`).
+  - `1,507 ms` cold Home load vs KDE Dolphin `2,013 ms`.
+  - `2,612 ms` load+settle for `50,000` files vs KDE Dolphin `2,621 ms`.
+  - Prebuilt binaries live for Linux (`.AppImage`, `.deb`, `.tar.gz`), Windows (`.zip`), and macOS (`.dmg`).

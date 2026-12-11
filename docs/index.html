@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KaaL File Explorer — Rust + Qt 6/QML Wayland File Manager, LAN Airdrop &amp; All-in-One Studio</title>
+  <meta name="description" content="KaaL File Explorer (v0.1.0) is a fast 7.3 MB native Rust + Qt 6/QML file explorer for Linux Wayland, Windows, and macOS featuring Dolphin split view, embedded terminal, AES-256-GCM LAN Airdrop, system cleaners, and a lazy-loaded Document/Media Studio.">
+  <meta name="keywords" content="KaaL File Explorer, Rust file manager, Qt6 QML file explorer, Wayland file manager, Dolphin alternative, LAN Airdrop, AppImage, cross-platform file explorer">
+  <link rel="canonical" href="https://kaal581993.github.io/KAAL-FILE-EXPLORER/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <!-- Open Graph / Social Previews -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KaaL File Explorer v0.1.0 — Fast Rust + Qt 6/QML File Manager &amp; Studio">
+  <meta property="og:description" content="7.3 MB stripped binary, 0.25% idle CPU, 50,000 files loaded in 2.6s on Wayland. Built-in LAN Airdrop, System Cleaners, and All-in-One Studio for Linux, Windows, and macOS.">
+  <meta property="og:url" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/">
+  <meta property="og:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="KaaL File Explorer v0.1.0 — Rust + Qt 6/QML File Manager">
+  <meta name="twitter:description" content="Native Wayland file manager with Dolphin split view, LAN Airdrop, cache cleaner, and lazy-loaded All-in-One Studio.">
+  <meta name="twitter:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png">
+
+  <!-- Structured Data for Search Crawlers -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "KaaL File Explorer",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Linux, Windows, macOS",
+    "softwareVersion": "0.1.0",
+    "license": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/LICENSE",
+    "url": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/",
+    "downloadUrl": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0",
+    "codeRepository": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER",
+    "programmingLanguage": ["Rust", "QML", "C++"],
+    "screenshot": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png",
+    "description": "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Media/Document Studio built with Rust and Qt 6/QML."
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --border: #23304c;
+      --text: #e9eef8;
+      --muted: #9fb0cc;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #14213d 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header { padding: 56px 0 36px; text-align: center; }
+    .logo { width: 84px; height: 84px; margin-bottom: 16px; }
+    h1 { font-size: clamp(2rem, 4vw, 3.1rem); margin: 0 0 12px; letter-spacing: -0.02em; }
+    .subtitle { max-width: 780px; margin: 0 auto 24px; color: var(--muted); font-size: 1.1rem; }
+    .badges { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 28px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 14px; font-size: 0.88rem; color: var(--text);
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .btn {
+      display: inline-block; padding: 12px 20px; border-radius: 10px;
+      font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #07101d; border: none;
+    }
+    section { padding: 36px 0; border-top: 1px solid var(--border); }
+    h2 { font-size: 1.65rem; margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .media-frame {
+      width: 100%; border-radius: 14px; border: 1px solid var(--border);
+      background: #050811; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.94rem; }
+    th { background: rgba(56, 189, 248, 0.08); color: var(--text); }
+    td strong { color: var(--green); }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+    figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    figure img { width: 100%; display: block; }
+    figcaption { padding: 10px 14px; color: var(--muted); font-size: 0.88rem; }
+    pre {
+      background: #060a13; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 0.88rem; color: #dbeafe;
+    }
+    footer { padding: 32px 0 48px; text-align: center; color: var(--muted); border-top: 1px solid var(--border); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img class="logo" src="favicon.svg" alt="KaaL File Explorer Icon">
+      <h1>KaaL File Explorer</h1>
+      <p class="subtitle">
+        Cross-platform <strong>Rust + Qt 6 / QML</strong> file manager with native Wayland rendering, Dolphin-inspired split view, embedded terminal, AES-256-GCM LAN Airdrop, system cleaners, and a lazy-loaded All-in-One Studio.
+      </p>
+      <div class="badges">
+        <span class="pill">Release v0.1.0</span>
+        <span class="pill">7.3 MB Binary</span>
+        <span class="pill">0.25% Idle CPU</span>
+        <span class="pill">50k Files in 2.61s</span>
+        <span class="pill">Linux • Windows • macOS</span>
+        <span class="pill">MIT OR Apache-2.0</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0">Download v0.1.0 Releases</a>
+        <a class="btn" href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER">View Source on GitHub</a>
+        <a class="btn" href="#benchmarks">Benchmarks</a>
+      </div>
+    </header>
+
+    <section id="downloads">
+      <h2>Download Prebuilt v0.1.0 Packages</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Linux (Wayland &amp; X11)</h3>
+          <p>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-x86_64.AppImage">x86_64 AppImage (55 MB)</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer_0.1.0_amd64.deb">Ubuntu/Debian .deb (2.6 MB)</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-linux-x86_64.tar.gz">Portable .tar.gz (3.3 MB)</a>
+          </p>
+        </div>
+        <div class="card">
+          <h3>Windows (x86_64)</h3>
+          <p>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-windows-x86_64.zip">Standalone .zip + Qt 6 DLLs (54 MB)</a><br>
+            WinGet manifest ready in <code>packaging/winget/</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h3>macOS (Apple Silicon)</h3>
+          <p>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-macos-arm64.dmg">macOS arm64 .dmg (96 MB)</a><br>
+            Homebrew Cask formula in <code>packaging/homebrew/</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Build From Source</h3>
+          <pre>git clone https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git
+cd KAAL-FILE-EXPLORER
+./installer.sh</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="walkthrough">
+      <h2>Operational Walkthrough (Wayland 1280×820)</h2>
+      <video class="media-frame" controls preload="metadata" poster="screenshots/main-window.png">
+        <source src="videos/workflow.mp4" type="video/mp4">
+      </video>
+    </section>
+
+    <section id="benchmarks">
+      <h2>Performance &amp; Resource Footprint</h2>
+      <p style="color: var(--muted);">
+        Measured live on Garuda Linux (<code>7.3.6-zen1-2-zen</code>, Intel Core i7-10510U, KDE Plasma Wayland) using <code>./scripts/benchmark.sh</code>.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Configuration / Target</th>
+            <th>QML Ready</th>
+            <th>Cold Load + Settle</th>
+            <th>Idle RSS RAM</th>
+            <th>Idle CPU (4s avg)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>KaaL Explorer</strong> (Home, <code>--no-sharing</code>, Lazy Studio)</td>
+            <td><strong>1,205 ms</strong></td>
+            <td><strong>1,507 ms</strong></td>
+            <td>194.9 MB</td>
+            <td>0.25%–1.50%</td>
+          </tr>
+          <tr>
+            <td><strong>KaaL Explorer</strong> (Home + LAN Airdrop mDNS/TLS)</td>
+            <td><strong>1,208 ms</strong></td>
+            <td><strong>1,509 ms</strong></td>
+            <td>194.3 MB</td>
+            <td><strong>0.25%</strong></td>
+          </tr>
+          <tr>
+            <td><strong>KaaL Explorer</strong> (50,000 files directory)</td>
+            <td><strong>2,311 ms</strong></td>
+            <td><strong>2,612 ms</strong></td>
+            <td>238.0 MB</td>
+            <td><strong>0.25%</strong></td>
+          </tr>
+          <tr>
+            <td>KDE Dolphin (Home baseline)</td>
+            <td>n/a</td>
+            <td>2,013 ms</td>
+            <td>134.7 MB</td>
+            <td>0.00%</td>
+          </tr>
+          <tr>
+            <td>KDE Dolphin (50,000 files directory)</td>
+            <td>n/a</td>
+            <td>2,621 ms</td>
+            <td>201.4 MB</td>
+            <td>0.25%</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="screenshots">
+      <h2>Feature Highlights</h2>
+      <div class="gallery">
+        <figure>
+          <img src="screenshots/main-window.png" alt="Main Window and Exclusive Toolbar" loading="lazy">
+          <figcaption>Main workspace with system-adaptive theme/icons, Exclusive Toolbar, and zoom slider.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/split-inspector-terminal.png" alt="Dual-pane Split View, Inspector and Embedded Terminal" loading="lazy">
+          <figcaption>Dolphin-style Dual-Pane Split View (F3), SHA-256 Inspector (F11), and Terminal Drawer (Shift+F4).</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/sharing-panel.png" alt="AES-256-GCM Encrypted LAN Airdrop" loading="lazy">
+          <figcaption>mDNS (_kaal._tcp) P2P discovery &amp; AES-256-GCM encrypted LAN file transfers.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/cache-cleaner.png" alt="Cache and Temp Cleaner" loading="lazy">
+          <figcaption>Review-before-delete Cache Cleaner, Large Files Scanner, and Cross-OS App Uninstaller.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/studio-krita-image.png" alt="Krita-style Layered Image Editor" loading="lazy">
+          <figcaption>All-in-One Studio: layered Krita-style image editor, FFmpeg video editor, PDF, EPUB, DOCX, XLSX, PPTX.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/studio-spreadsheet.png" alt="Multi-sheet Spreadsheet Studio" loading="lazy">
+          <figcaption>Native OOXML/ODF Spreadsheet, Document, Presentation, and Markdown editors.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER">GitHub Repository</a> •
+        <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0">v0.1.0 Release</a> •
+        <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/docs/COMMUNITY_LAUNCH.md">Launch Kit</a> •
+        MIT OR Apache-2.0
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

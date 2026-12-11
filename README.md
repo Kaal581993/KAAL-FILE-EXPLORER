@@ -1,6 +1,14 @@
 # KaaL File Explorer
 
+[![Release v0.1.0](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?include_prereleases&style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0)
+[![CI](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/ci.yml)
+[![Release Builds](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/release.yml?style=flat-square&label=Release%20Builds)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/release.yml)
+[![Platforms](https://img.shields.io/badge/platform-Linux%20Wayland%20%7C%20Windows%20%7C%20macOS-818cf8?style=flat-square)](#prebuilt-downloads--package-registries)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-34d399?style=flat-square)](LICENSE)
+
 **Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, KDE Dolphin productivity panels, encrypted LAN Airdrop sharing, system-adaptive theming/icons, and zero-permission local system tools for **Linux, macOS, and Windows**.
+
+> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v0.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0) (Linux AppImage / `.deb` / `.tar.gz`, Windows `.zip`, macOS `.dmg`)
 
 ![KaaL File Explorer Launcher Icon](data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg)
 
@@ -138,18 +146,20 @@ Measured live on `Garuda Linux` (`Linux 7.3.6-zen1-2-zen`, `Intel Core i7-10510U
 
 ## Prebuilt Downloads & Package Registries
 
-Automated multi-OS artifacts are built via [`.github/workflows/release.yml`](.github/workflows/release.yml) on every tagged release:
+Automated multi-OS artifacts are published at [`v0.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-- **GitHub Releases**: [`Kaal581993/KAAL-FILE-EXPLORER/releases`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases)
-  - **Linux**: `.AppImage` (`x86_64`), `.deb` (`amd64`), portable `.tar.gz`
-  - **Windows**: Standalone `.zip` bundled with Qt 6 DLLs via `windeployqt`
-  - **macOS**: `.dmg` app bundle via `macdeployqt`
-- **Arch Linux (AUR manifests ready in `packaging/aur/`)**:
-  - `packaging/aur/kaaal-file-explorer-bin` & `packaging/aur/kaaal-file-explorer-git`
-- **Windows (`packaging/winget/` & `packaging/scoop/`)**:
-  - WinGet (`Kaal581993.KaaLFileExplorer.yaml`) & Scoop (`kaaal-file-explorer.json`)
-- **macOS (`packaging/homebrew/`)**:
-  - Homebrew Cask formula (`kaaal-file-explorer.rb`)
+| Platform | Artifact | Direct `v0.1.0` Download |
+|---|---|---|
+| **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-0.1.0-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-x86_64.AppImage) |
+| **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_0.1.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer_0.1.0_amd64.deb) |
+| **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-0.1.0-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-linux-x86_64.tar.gz) |
+| **Windows (x86_64)** | Standalone `.zip` (`windeployqt`) | [`kaaal-file-explorer-0.1.0-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-windows-x86_64.zip) |
+| **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-0.1.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-macos-arm64.dmg) |
+| **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/SHA256SUMS.txt) |
+
+- **Arch Linux (`packaging/aur/`)**: `kaaal-file-explorer-bin` & `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO`
+- **Windows (`packaging/winget/` & `packaging/scoop/`)**: WinGet `1.12.0` multi-file manifests (`packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.0/`) & Scoop (`kaaal-file-explorer.json`)
+- **macOS (`packaging/homebrew/`)**: Homebrew Cask formula (`kaaal-file-explorer.rb`)
 - **Rust (`crates.io` metadata configured)**:
   ```bash
   # Requires system Qt 6 development libraries
