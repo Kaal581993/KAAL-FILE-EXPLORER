@@ -1,0 +1,225 @@
+name: Release Cross-Platform Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version tag (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-linux-x86_64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build pkg-config wget fuse libfuse2t64 \
+            libssl-dev libudev-dev libxkbcommon-dev libwayland-dev \
+            libgl1-mesa-dev libvulkan-dev ffmpeg poppler-utils
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          modules: 'qtmultimedia qtpdf qtsvg qtdeclarative'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --bin kaaal-file-explorer
+
+      - name: Package tarball & AppImage & .deb
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUNDLE_QT: "true"
+        run: |
+          mkdir -p dist
+          # 1. Portable tar.gz
+          STAGE="kaaal-file-explorer-${VERSION}-linux-x86_64"
+          mkdir -p "${STAGE}/bin" "${STAGE}/share/applications" "${STAGE}/share/icons/hicolor" "${STAGE}/share/kaaal-file-explorer/qml"
+          cp target/release/kaaal-file-explorer "${STAGE}/bin/kaaal-file-explorer-bin"
+          cp kaaal-file-explorer.sh "${STAGE}/bin/kaaal-file-explorer"
+          chmod +x "${STAGE}/bin/kaaal-file-explorer" "${STAGE}/bin/kaaal-file-explorer-bin"
+          cp -r qml/* "${STAGE}/share/kaaal-file-explorer/qml/"
+          cp -r data/icons/hicolor/* "${STAGE}/share/icons/hicolor/"
+          cp data/kaaal-file-explorer.desktop.in "${STAGE}/share/applications/kaaal-file-explorer.desktop"
+          tar -czf "dist/${STAGE}.tar.gz" "${STAGE}"
+
+          # 2. AppImage (standalone with Qt bundled)
+          chmod +x create-appimage.sh
+          ./create-appimage.sh || BUNDLE_QT=false ./create-appimage.sh
+          mv kaaal-file-explorer-*.AppImage dist/ || true
+
+          # 3. Debian .deb package
+          DEB_DIR="deb_pkg"
+          mkdir -p "${DEB_DIR}/DEBIAN" "${DEB_DIR}/usr/bin" "${DEB_DIR}/usr/share/applications" "${DEB_DIR}/usr/share/icons/hicolor" "${DEB_DIR}/usr/share/kaaal-file-explorer/qml"
+          cp target/release/kaaal-file-explorer "${DEB_DIR}/usr/bin/kaaal-file-explorer-bin"
+          cp kaaal-file-explorer.sh "${DEB_DIR}/usr/bin/kaaal-file-explorer"
+          chmod 755 "${DEB_DIR}/usr/bin/kaaal-file-explorer" "${DEB_DIR}/usr/bin/kaaal-file-explorer-bin"
+          cp -r qml/* "${DEB_DIR}/usr/share/kaaal-file-explorer/qml/"
+          cp -r data/icons/hicolor/* "${DEB_DIR}/usr/share/icons/hicolor/"
+          cp data/kaaal-file-explorer.desktop.in "${DEB_DIR}/usr/share/applications/kaaal-file-explorer.desktop"
+          sed -i 's|Exec=kaaal-file-explorer|Exec=/usr/bin/kaaal-file-explorer|g' "${DEB_DIR}/usr/share/applications/kaaal-file-explorer.desktop"
+          printf 'Package: kaaal-file-explorer\nVersion: %s\nSection: utils\nPriority: optional\nArchitecture: amd64\nDepends: libqt6core6t64, libqt6qml6, libqt6quick6, libqt6multimedia6, ffmpeg, poppler-utils\nMaintainer: Kaal581993 <viral.prajapati.nmims@gmail.com>\nDescription: Cross-platform Rust + Qt 6/QML File Explorer, Utility Suite & All-in-One Studio\n' "${VERSION}" > "${DEB_DIR}/DEBIAN/control"
+          dpkg-deb --build "${DEB_DIR}" "dist/kaaal-file-explorer_${VERSION}_amd64.deb"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-x86_64
+          path: dist/*
+
+  build-windows-x86_64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") { $tag = "${{ inputs.tag }}" }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$($tag -replace '^v','')" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtmultimedia qtpdf qtsvg qtdeclarative'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --bin kaaal-file-explorer
+
+      - name: Bundle Qt DLLs & create standalone zip
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $stage = "kaaal-file-explorer-$ver-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path $stage, dist | Out-Null
+          Copy-Item target\release\kaaal-file-explorer.exe "$stage\"
+          Copy-Item -Recurse qml "$stage\qml"
+          windeployqt --release --qmldir qml "$stage\kaaal-file-explorer.exe"
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\$stage.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows-x86_64
+          path: dist/*
+
+  build-macos-arm64:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.2'
+          arch: 'clang_64'
+          modules: 'qtmultimedia qtpdf qtsvg qtdeclarative'
+
+      - name: Install runtime helpers
+        run: brew install ffmpeg poppler
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release --bin kaaal-file-explorer
+
+      - name: Create .app bundle & DMG
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          APP="KaaL File Explorer.app"
+          mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources" dist
+          cp target/release/kaaal-file-explorer "${APP}/Contents/MacOS/kaaal-file-explorer"
+          cp -r qml "${APP}/Contents/Resources/qml"
+          cp data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg "${APP}/Contents/Resources/kaaal-file-explorer.svg"
+          cat > "${APP}/Contents/Info.plist" << PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>kaaal-file-explorer</string>
+            <key>CFBundleIdentifier</key><string>org.kaal.FileExplorer</string>
+            <key>CFBundleName</key><string>KaaL File Explorer</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          macdeployqt "${APP}" -qmldir=qml
+          hdiutil create -volname "KaaL File Explorer" -srcfolder "${APP}" -ov -format UDZO "dist/kaaal-file-explorer-${VERSION}-macos-arm64.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-arm64
+          path: dist/*
+
+  publish-release:
+    needs: [build-linux-x86_64, build-windows-x86_64, build-macos-arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: artifacts
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*

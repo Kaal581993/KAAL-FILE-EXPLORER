@@ -53,9 +53,37 @@ ApplicationWindow {
         return false
     }
 
+    property string pendingStudioPath: ""
+    property bool pendingStudioShow: false
+
+    function openStudioFile(path) {
+        if (path && path.length > 0) {
+            pendingStudioPath = path
+            pendingStudioShow = false
+        } else {
+            pendingStudioPath = ""
+            pendingStudioShow = true
+        }
+        if (!studioLoader.active) {
+            studioLoader.active = true
+        }
+        if (studioLoader.item) {
+            studioLoader.item.theme = themeHelper
+            if (pendingStudioPath.length > 0) {
+                var target = pendingStudioPath
+                pendingStudioPath = ""
+                studioLoader.item.openFile(target)
+            } else if (pendingStudioShow) {
+                pendingStudioShow = false
+                studioLoader.item.show()
+                studioLoader.item.raise()
+            }
+        }
+    }
+
     function openSelectedOrStudio(path) {
         if (isStudioFormat(path)) {
-            studioWindow.openFile(path)
+            root.openStudioFile(path)
         } else {
             appBridge.open_item(path)
         }
@@ -110,7 +138,7 @@ ApplicationWindow {
 
     Component.onCompleted: {
         if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
-            studioWindow.openFile(appBridge.studio_open_request_path)
+            root.openStudioFile(appBridge.studio_open_request_path)
         }
         var sp = (appBridge.startup_panel || "").toLowerCase()
         if (sp.length > 0) {
@@ -153,7 +181,7 @@ ApplicationWindow {
         }
         function onStudio_requested() {
             if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
-                studioWindow.openFile(appBridge.studio_open_request_path)
+                root.openStudioFile(appBridge.studio_open_request_path)
             }
         }
     }
@@ -200,8 +228,8 @@ ApplicationWindow {
             MenuItem {
                 text: qsTr("Open in All-in-One &Studio...")
                 onTriggered: {
-                    if (root.selectedFiles.length > 0) studioWindow.openFile(root.selectedFiles[0])
-                    else studioWindow.show()
+                    if (root.selectedFiles.length > 0) root.openStudioFile(root.selectedFiles[0])
+                    else root.openStudioFile("")
                 }
             }
             MenuSeparator {}
@@ -339,8 +367,8 @@ ApplicationWindow {
             MenuItem {
                 text: qsTr("All-in-One &Studio (Docs / Media / Krita Editor)...")
                 onTriggered: {
-                    if (root.selectedFiles.length > 0) studioWindow.openFile(root.selectedFiles[0])
-                    else studioWindow.show()
+                    if (root.selectedFiles.length > 0) root.openStudioFile(root.selectedFiles[0])
+                    else root.openStudioFile("")
                 }
             }
             MenuSeparator {}
@@ -518,8 +546,8 @@ ApplicationWindow {
                     onLargeFilesClicked: largeFilesDialog.open()
                     onUninstallerClicked: appUninstallerDialog.open()
                     onStudioClicked: {
-                        if (root.selectedFiles.length > 0) studioWindow.openFile(root.selectedFiles[0])
-                        else studioWindow.show()
+                        if (root.selectedFiles.length > 0) root.openStudioFile(root.selectedFiles[0])
+                        else root.openStudioFile("")
                     }
                     onSplitViewClicked: root.splitViewEnabled = !root.splitViewEnabled
                     onInspectorClicked: root.inspectorVisible = !root.inspectorVisible
@@ -748,7 +776,7 @@ ApplicationWindow {
                         itemModifiedText: fileView.focusedModifiedText
                         itemPermissions: fileView.focusedPermissions
                         itemMimeType: fileView.focusedMimeType
-                        onOpenInStudio: function(p) { studioWindow.openFile(p) }
+                        onOpenInStudio: function(p) { root.openStudioFile(p) }
                         onCloseRequested: root.inspectorVisible = false
                     }
                 }
@@ -780,7 +808,7 @@ ApplicationWindow {
         MenuItem {
             visible: !root.contextTargetIsDir
             text: qsTr("Open in All-in-One Studio")
-            onTriggered: studioWindow.openFile(root.contextTargetPath)
+            onTriggered: root.openStudioFile(root.contextTargetPath)
         }
         MenuItem {
             text: root.contextTargetIsDir ? qsTr("Open Folder") : qsTr("Open with System App")
@@ -850,10 +878,23 @@ ApplicationWindow {
         }
     }
 
-    // All-in-One Studio Window (Docs, Spreadsheets, Presentations, PDF, EPUB, Krita Image, Video Editor)
-    StudioWindow {
-        id: studioWindow
-        theme: themeHelper
+    // Lazy-loaded All-in-One Studio Window (avoids loading QtMultimedia/FFmpeg/QtQuick.Pdf until invoked)
+    Loader {
+        id: studioLoader
+        active: false
+        source: "qrc:/StudioWindow.qml"
+        onLoaded: {
+            item.theme = themeHelper
+            if (root.pendingStudioPath.length > 0) {
+                var target = root.pendingStudioPath
+                root.pendingStudioPath = ""
+                item.openFile(target)
+            } else if (root.pendingStudioShow) {
+                root.pendingStudioShow = false
+                item.show()
+                item.raise()
+            }
+        }
     }
 
     // Feature Suite Dialogs
@@ -880,7 +921,7 @@ ApplicationWindow {
     FileSearchDialog {
         id: fileSearchDialog
         theme: themeHelper
-        onOpenInStudioRequested: function(path) { studioWindow.openFile(path) }
+        onOpenInStudioRequested: function(path) { root.openStudioFile(path) }
     }
 
     BatchRenameDialog {
@@ -926,7 +967,7 @@ ApplicationWindow {
         onOpened: { newFileInput.text = ""; newFileInput.forceActiveFocus() }
         onAccepted: {
             if (appBridge.create_file(newFileInput.text)) {
-                studioWindow.openFile(appBridge.current_path + "/" + newFileInput.text)
+                root.openStudioFile(appBridge.current_path + "/" + newFileInput.text)
             }
         }
     }

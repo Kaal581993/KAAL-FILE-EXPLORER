@@ -1,0 +1,39 @@
+# Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
+pkgname=kaaal-file-explorer-git
+pkgver=0.1.0.r0.gd3761ad
+pkgrel=1
+pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Cleaners, LAN Airdrop & All-in-One Studio"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
+license=('MIT' 'Apache-2.0')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler' 'openssl' 'systemd-libs')
+makedepends=('git' 'cargo' 'rust' 'cmake' 'ninja' 'pkgconf')
+provides=('kaaal-file-explorer')
+conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-bin')
+source=("git+https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "${srcdir}/KAAL-FILE-EXPLORER"
+    printf "0.1.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd "${srcdir}/KAAL-FILE-EXPLORER"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --release --bin kaaal-file-explorer
+}
+
+package() {
+    cd "${srcdir}/KAAL-FILE-EXPLORER"
+    install -Dm755 "target/release/kaaal-file-explorer" "${pkgdir}/usr/bin/kaaal-file-explorer-bin"
+    install -Dm755 "kaaal-file-explorer.sh" "${pkgdir}/usr/bin/kaaal-file-explorer"
+    install -dm755 "${pkgdir}/usr/share/kaaal-file-explorer/qml"
+    cp -r qml/* "${pkgdir}/usr/share/kaaal-file-explorer/qml/"
+    install -Dm644 "data/kaaal-file-explorer.desktop.in" "${pkgdir}/usr/share/applications/kaaal-file-explorer.desktop"
+    sed -i 's|Exec=kaaal-file-explorer|Exec=/usr/bin/kaaal-file-explorer|g' "${pkgdir}/usr/share/applications/kaaal-file-explorer.desktop"
+    install -dm755 "${pkgdir}/usr/share/icons/hicolor"
+    cp -r data/icons/hicolor/* "${pkgdir}/usr/share/icons/hicolor/"
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

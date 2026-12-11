@@ -107,13 +107,64 @@
 
 ---
 
+## Performance & Resource Footprint
+
+Even though KaaL ships an All-in-One Document/Media Studio and LAN Airdrop engine in a **7.3 MB** stripped release binary, idle overhead stays near zero thanks to native Rust compilation and strict lazy initialization.
+
+### Reproducible Hardware Benchmark (Wayland)
+
+Measured live on `Garuda Linux` (`Linux 7.3.6-zen1-2-zen`, `Intel Core i7-10510U @ 1.80GHz`, 8 threads, KDE Plasma Wayland `wayland-1`) using [`scripts/benchmark.sh`](scripts/benchmark.sh):
+
+| Configuration / Target | QML Ready | Cold Load + Settle | Idle RSS RAM | Idle CPU (4s avg) |
+|---|---|---|---|---|
+| **KaaL Explorer** (Home, `--no-sharing`, Lazy Studio) | **1,205 ms** | **1,507 ms** | 194.9 MB | 0.25%–1.50% |
+| **KaaL Explorer** (Home + LAN Airdrop mDNS/TLS) | **1,208 ms** | **1,509 ms** | 194.3 MB | **0.25%** |
+| **KaaL Explorer** (**50,000 files** directory) | **2,311 ms** | **2,612 ms** | 238.0 MB | **0.25%** |
+| KDE Dolphin (Home, C++ native baseline) | n/a | 2,013 ms | 134.7 MB | 0.00% |
+| KDE Dolphin (**50,000 files** directory) | n/a | 2,621 ms | 201.4 MB | 0.25% |
+
+> Reproduce on your own machine (and compare against local Nautilus, Thunar, Double Commander, or Windows Explorer):
+> ```bash
+> ./scripts/benchmark.sh
+> ```
+
+### Lazy-Loading Architecture
+
+- **Deferred Studio & Media Pipelines**: [`StudioWindow.qml`](qml/StudioWindow.qml) is wrapped in a QML `Loader` (`active: false` in [`main.qml`](qml/main.qml)) so `QtMultimedia` / FFmpeg codecs, `QtQuick.Pdf`, `image` buffers, and OOXML/ODF/EPUB parsers allocate **zero RAM and zero CPU cycles** until a user opens a file in Studio.
+- **On-Demand Maintenance Scanners**: Cache cleaning (`scan_cache_locations`), recursive 50k+ search, large-file discovery, and orphan package queries execute only when explicitly triggered from the Exclusive Toolbar or `--panel`.
+- **Zero-Polling Async Networking**: When LAN Airdrop is enabled, mDNS discovery (`mdns-sd`) and the encrypted AES-256-GCM listener block in Tokio `epoll`/`kqueue` sockets (**0.25% idle CPU**); `--no-sharing` skips spawning network listeners altogether.
+
+---
+
+## Prebuilt Downloads & Package Registries
+
+Automated multi-OS artifacts are built via [`.github/workflows/release.yml`](.github/workflows/release.yml) on every tagged release:
+
+- **GitHub Releases**: [`Kaal581993/KAAL-FILE-EXPLORER/releases`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases)
+  - **Linux**: `.AppImage` (`x86_64`), `.deb` (`amd64`), portable `.tar.gz`
+  - **Windows**: Standalone `.zip` bundled with Qt 6 DLLs via `windeployqt`
+  - **macOS**: `.dmg` app bundle via `macdeployqt`
+- **Arch Linux (AUR manifests ready in `packaging/aur/`)**:
+  - `packaging/aur/kaaal-file-explorer-bin` & `packaging/aur/kaaal-file-explorer-git`
+- **Windows (`packaging/winget/` & `packaging/scoop/`)**:
+  - WinGet (`Kaal581993.KaaLFileExplorer.yaml`) & Scoop (`kaaal-file-explorer.json`)
+- **macOS (`packaging/homebrew/`)**:
+  - Homebrew Cask formula (`kaaal-file-explorer.rb`)
+- **Rust (`crates.io` metadata configured)**:
+  ```bash
+  # Requires system Qt 6 development libraries
+  cargo install --git https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git kaaal-file-explorer
+  ```
+
+---
+
 ## Quick Start & Installation
 
 ### One-Step Installer (Linux)
 
 ```bash
-git clone https://github.com/kaal/file-explorer kaaal-file-explorer
-cd kaaal-file-explorer
+git clone https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git
+cd KAAL-FILE-EXPLORER
 ./installer.sh
 ```
 

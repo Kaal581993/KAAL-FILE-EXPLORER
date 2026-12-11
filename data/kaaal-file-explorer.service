@@ -1,6 +1,6 @@
 [Unit]
 Description=KaaL File Explorer for Shani OS
-Documentation=https://github.com/kaal/file-explorer
+Documentation=https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 PartOf=graphical-session.target
 After=graphical-session.target
 

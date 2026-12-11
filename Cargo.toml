@@ -2,8 +2,14 @@
 name = "kaaal-file-explorer"
 version = "0.1.0"
 edition = "2021"
-description = "Universal Linux file explorer with QML UI and LAN airdrop file sharing"
+description = "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Studio built with Rust and Qt 6/QML"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
+homepage = "https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
+documentation = "https://github.com/Kaal581993/KAAL-FILE-EXPLORER#readme"
+readme = "README.md"
+keywords = ["file-manager", "qt6", "qml", "wayland", "desktop"]
+categories = ["filesystem", "gui", "multimedia"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]
