@@ -1,0 +1,15 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource prefix="/">
+    <file>qml/main.qml</file>
+    <file>qml/FileView.qml</file>
+    <file>qml/FileItemDelegate.qml</file>
+    <file>qml/Sidebar.qml</file>
+    <file>qml/SharingPanel.qml</file>
+    <file>qml/TitleBar.qml</file>
+    <file>qml/LocationBar.qml</file>
+    <file>qml/SearchBar.qml</file>
+    <file>qml/StatusBar.qml</file>
+    <file>qml/SidebarItems.qml</file>
+    <file>qml/icons/app-icon.svg</file>
+</qresource>
+</RCC>

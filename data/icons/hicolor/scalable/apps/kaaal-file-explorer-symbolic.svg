@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style type="text/css">.ColorScheme-Text { color: currentColor; }</style>
+  <path class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3 6.5A2.5 2.5 0 015.5 4h4l2 2.5h7A2.5 2.5 0 0121 9v8.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5v-11z"/>
+  <path class="ColorScheme-Text" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M8.5 14.5a5 5 0 017 0"/>
+  <circle class="ColorScheme-Text" cx="12" cy="16.3" r="1.1" fill="currentColor"/>
+</svg>

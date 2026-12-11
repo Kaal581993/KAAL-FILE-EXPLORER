@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.shani.FileManager
+Exec=/usr/local/bin/kaaal-file-explorer
+SystemdService=kaaal-file-explorer.service

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-kaal-transfer">
+    <comment>KaaL File Transfer</comment>
+    <glob pattern="*.kaal"/>
+    <magic priority="50">
+      <match type="string" value="KAAL" offset="0"/>
+    </magic>
+  </mime-type>
+  
+  <!-- Shani OS specific MIME types -->
+  <mime-type type="x-scheme-handler/shani-file">
+    <comment>Shani File Manager URI</comment>
+    <glob pattern="shani-file://*"/>
+  </mime-type>
+  
+  <mime-type type="x-scheme-handler/shani-chooser">
+    <comment>Shani File Chooser URI</comment>
+    <glob pattern="shani-chooser://*"/>
+  </mime-type>
+</mime-info>

@@ -1,0 +1,1016 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import QtCore
+
+ApplicationWindow {
+    id: root
+    visible: true
+    width: 1280
+    height: 820
+    minimumWidth: 880
+    minimumHeight: 560
+    title: appBridge.current_path + " — " + qsTr("KaaL File Explorer")
+
+    readonly property bool isWayland: Qt.platform.pluginName.indexOf("wayland") !== -1
+    readonly property bool useNativeDecorations: (Qt.platform.os === "linux" && isWayland)
+
+    flags: useNativeDecorations ? Qt.Window : (Qt.Window | Qt.FramelessWindowHint)
+    color: themeHelper.backgroundColor
+
+    property bool sidebarCollapsed: false
+    property int viewMode: 0 // 0 = grid, 1 = list, 2 = compact
+    property bool sharingPanelVisible: false
+    property bool splitViewEnabled: false
+    property bool inspectorVisible: false
+    property bool terminalVisible: false
+    property var selectedFiles: []
+    property string contextTargetPath: ""
+    property string contextTargetName: ""
+    property bool contextTargetIsDir: false
+    property var tabs: [{ path: appBridge.current_path, label: tabLabel(appBridge.current_path) }]
+
+    function ping() {
+        return true
+    }
+
+    function isStudioFormat(path) {
+        var low = (path || "").toLowerCase()
+        var exts = [
+            ".txt", ".md", ".markdown", ".json", ".toml", ".yaml", ".yml", ".xml", ".html", ".css",
+            ".rs", ".py", ".js", ".ts", ".sh", ".c", ".cpp", ".h", ".qml", ".log", ".ini", ".conf",
+            ".xlsx", ".xls", ".ods", ".csv", ".tsv",
+            ".docx", ".doc", ".odt", ".rtf",
+            ".pptx", ".ppt", ".odp",
+            ".epub", ".pdf",
+            ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff",
+            ".mp4", ".mkv", ".webm", ".avi", ".mov", ".m4v"
+        ]
+        for (var i = 0; i < exts.length; i++) {
+            if (low.endsWith(exts[i])) return true
+        }
+        return false
+    }
+
+    function openSelectedOrStudio(path) {
+        if (isStudioFormat(path)) {
+            studioWindow.openFile(path)
+        } else {
+            appBridge.open_item(path)
+        }
+    }
+
+    function tabLabel(path) {
+        if (!path || path === "/") return "/"
+        var parts = path.split("/")
+        for (var i = parts.length - 1; i >= 0; i--) {
+            if (parts[i].length > 0) return parts[i]
+        }
+        return path
+    }
+
+    function syncActiveTabPath(path) {
+        if (tabBar.currentIndex >= 0 && tabBar.currentIndex < tabs.length) {
+            var copy = tabs.slice()
+            copy[tabBar.currentIndex] = { path: path, label: tabLabel(path) }
+            tabs = copy
+        }
+    }
+
+    function addTab(path) {
+        var target = path || appBridge.current_path
+        var copy = tabs.slice()
+        copy.push({ path: target, label: tabLabel(target) })
+        tabs = copy
+        tabBar.currentIndex = tabs.length - 1
+        appBridge.navigate_to(target)
+    }
+
+    function closeTab(index) {
+        if (tabs.length <= 1) return
+        var copy = tabs.slice()
+        copy.splice(index, 1)
+        tabs = copy
+        var nextIdx = Math.min(index, tabs.length - 1)
+        tabBar.currentIndex = nextIdx
+        appBridge.navigate_to(tabs[nextIdx].path)
+    }
+
+    function navigateTo(path) {
+        fileView.clearSelection()
+        appBridge.navigate_to(path)
+        syncActiveTabPath(appBridge.current_path)
+    }
+
+    function shareSelected() {
+        sharingPanelVisible = true
+        appBridge.refresh_peers()
+    }
+
+    Component.onCompleted: {
+        if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
+            studioWindow.openFile(appBridge.studio_open_request_path)
+        }
+        var sp = (appBridge.startup_panel || "").toLowerCase()
+        if (sp.length > 0) {
+            var parts = sp.split(",")
+            for (var i = 0; i < parts.length; i++) {
+                var token = parts[i].trim()
+                if (token === "split") root.splitViewEnabled = true
+                else if (token === "inspector") root.inspectorVisible = true
+                else if (token === "terminal") root.terminalVisible = true
+                else if (token === "sharing") root.sharingPanelVisible = true
+                else if (token === "cache") Qt.callLater(function() { cacheCleanerDialog.open(); appBridge.scan_cache() })
+                else if (token === "large") Qt.callLater(function() { largeFilesDialog.open() })
+                else if (token === "uninstaller") Qt.callLater(function() { appUninstallerDialog.open(); appBridge.scan_unused_apps() })
+                else if (token === "search") Qt.callLater(function() { fileSearchDialog.open() })
+                else if (token === "preferences") Qt.callLater(function() { preferencesDialog.open() })
+            }
+        }
+    }
+
+    ThemeHelper {
+        id: themeHelper
+        themeMode: appBridge.theme_mode
+        systemDetected: appBridge.system_theme_detected
+    }
+
+    Settings {
+        id: appSettings
+        location: "file://" + appBridge.home_path + "/.config/kaal/window.conf"
+        category: "Window"
+        property alias width: root.width
+        property alias height: root.height
+        property alias sidebarCollapsed: root.sidebarCollapsed
+        property alias viewMode: root.viewMode
+    }
+
+    Connections {
+        target: appBridge
+        function onCurrent_path_changed() {
+            syncActiveTabPath(appBridge.current_path)
+        }
+        function onStudio_requested() {
+            if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
+                studioWindow.openFile(appBridge.studio_open_request_path)
+            }
+        }
+    }
+
+    // Custom Title Bar only on non-Wayland platforms
+    TitleBar {
+        id: titleBar
+        visible: !root.useNativeDecorations
+        height: root.useNativeDecorations ? 0 : 36
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        window: root
+        theme: themeHelper
+    }
+
+    menuBar: MenuBar {
+        Menu {
+            title: qsTr("&File")
+            Action {
+                text: qsTr("&New Window")
+                shortcut: StandardKey.New
+                onTriggered: appBridge.launch_new_window()
+            }
+            Action {
+                text: qsTr("New &Tab")
+                shortcut: "Ctrl+T"
+                onTriggered: root.addTab(appBridge.current_path)
+            }
+            Action {
+                text: qsTr("New &Folder...")
+                shortcut: "Ctrl+Shift+N"
+                onTriggered: newFolderDialog.open()
+            }
+            MenuItem {
+                text: qsTr("New &Document...")
+                onTriggered: newFileDialog.open()
+            }
+            Action {
+                text: qsTr("&Open Folder...")
+                shortcut: StandardKey.Open
+                onTriggered: openFolderDialog.open()
+            }
+            MenuItem {
+                text: qsTr("Open in All-in-One &Studio...")
+                onTriggered: {
+                    if (root.selectedFiles.length > 0) studioWindow.openFile(root.selectedFiles[0])
+                    else studioWindow.show()
+                }
+            }
+            MenuSeparator {}
+            Action {
+                text: qsTr("&Share via LAN Airdrop")
+                shortcut: "Ctrl+Shift+S"
+                onTriggered: root.shareSelected()
+            }
+            MenuSeparator {}
+            Action {
+                text: qsTr("&Quit")
+                shortcut: StandardKey.Quit
+                onTriggered: root.close()
+            }
+        }
+
+        Menu {
+            title: qsTr("&Edit")
+            Action {
+                text: qsTr("Cu&t")
+                shortcut: StandardKey.Cut
+                enabled: root.selectedFiles.length > 0
+                onTriggered: appBridge.set_clipboard(root.selectedFiles.join("\n"), "cut")
+            }
+            Action {
+                text: qsTr("&Copy")
+                shortcut: StandardKey.Copy
+                enabled: root.selectedFiles.length > 0
+                onTriggered: appBridge.set_clipboard(root.selectedFiles.join("\n"), "copy")
+            }
+            Action {
+                text: qsTr("&Paste")
+                shortcut: StandardKey.Paste
+                enabled: appBridge.clipboard_count > 0
+                onTriggered: appBridge.paste_clipboard()
+            }
+            MenuItem {
+                text: qsTr("&Batch Rename...")
+                enabled: root.selectedFiles.length > 0
+                onTriggered: batchRenameDialog.open()
+            }
+            MenuSeparator {}
+            Action {
+                text: qsTr("&Filter Current Folder")
+                shortcut: StandardKey.Find
+                onTriggered: searchBar.open()
+            }
+            Action {
+                text: qsTr("Recursive &File Search...")
+                shortcut: "Ctrl+Shift+F"
+                onTriggered: fileSearchDialog.open()
+            }
+            MenuSeparator {}
+            Action {
+                text: qsTr("&Preferences...")
+                shortcut: "Ctrl+,"
+                onTriggered: preferencesDialog.open()
+            }
+        }
+
+        Menu {
+            title: qsTr("&View")
+            Action {
+                text: qsTr("&Reload")
+                shortcut: StandardKey.Refresh
+                onTriggered: appBridge.refresh()
+            }
+            Action {
+                text: qsTr("Show &Hidden Files")
+                shortcut: "Ctrl+H"
+                checkable: true
+                checked: appBridge.show_hidden
+                onToggled: appBridge.set_show_hidden(checked)
+            }
+            MenuSeparator {}
+            Menu {
+                title: qsTr("Layout")
+                MenuItem { text: qsTr("&Icons (Grid)"); checkable: true; checked: root.viewMode === 0; onTriggered: root.viewMode = 0 }
+                MenuItem { text: qsTr("&List"); checkable: true; checked: root.viewMode === 1; onTriggered: root.viewMode = 1 }
+                MenuItem { text: qsTr("&Compact"); checkable: true; checked: root.viewMode === 2; onTriggered: root.viewMode = 2 }
+            }
+            Menu {
+                title: qsTr("Sort By")
+                MenuItem { text: qsTr("Name"); checkable: true; checked: appBridge.sort_field === "name"; onTriggered: appBridge.set_sort("name", appBridge.sort_order, appBridge.dirs_first) }
+                MenuItem { text: qsTr("Size"); checkable: true; checked: appBridge.sort_field === "size"; onTriggered: appBridge.set_sort("size", appBridge.sort_order, appBridge.dirs_first) }
+                MenuItem { text: qsTr("Modified Date"); checkable: true; checked: appBridge.sort_field === "modified"; onTriggered: appBridge.set_sort("modified", appBridge.sort_order, appBridge.dirs_first) }
+                MenuItem { text: qsTr("Type"); checkable: true; checked: appBridge.sort_field === "type"; onTriggered: appBridge.set_sort("type", appBridge.sort_order, appBridge.dirs_first) }
+                MenuSeparator {}
+                MenuItem { text: qsTr("Descending Order"); checkable: true; checked: appBridge.sort_order === "descending"; onTriggered: appBridge.set_sort(appBridge.sort_field, checked ? "descending" : "ascending", appBridge.dirs_first) }
+                MenuItem { text: qsTr("Folders First"); checkable: true; checked: appBridge.dirs_first; onTriggered: appBridge.set_sort(appBridge.sort_field, appBridge.sort_order, checked) }
+            }
+            MenuSeparator {}
+            Action {
+                text: qsTr("Split View (&Dual Pane)")
+                shortcut: "F3"
+                checkable: true
+                checked: root.splitViewEnabled
+                onTriggered: root.splitViewEnabled = !root.splitViewEnabled
+            }
+            Action {
+                text: qsTr("&Inspector / Info Panel")
+                shortcut: "F11"
+                checkable: true
+                checked: root.inspectorVisible
+                onTriggered: root.inspectorVisible = !root.inspectorVisible
+            }
+            Action {
+                text: qsTr("Toggle &Sidebar")
+                shortcut: "Ctrl+B"
+                onTriggered: root.sidebarCollapsed = !root.sidebarCollapsed
+            }
+            Action {
+                text: qsTr("Toggle &Sharing Panel")
+                shortcut: "Ctrl+Shift+P"
+                onTriggered: root.sharingPanelVisible = !root.sharingPanelVisible
+            }
+        }
+
+        Menu {
+            title: qsTr("&Go")
+            Action { text: qsTr("&Back"); shortcut: StandardKey.Back; enabled: appBridge.can_go_back; onTriggered: appBridge.go_back() }
+            Action { text: qsTr("&Forward"); shortcut: StandardKey.Forward; enabled: appBridge.can_go_forward; onTriggered: appBridge.go_forward() }
+            Action { text: qsTr("&Up"); shortcut: "Alt+Up"; onTriggered: appBridge.go_up() }
+            Action { text: qsTr("&Home"); shortcut: "Alt+Home"; onTriggered: appBridge.go_home() }
+            MenuSeparator {}
+            Action { text: qsTr("&Location Bar"); shortcut: "Ctrl+L"; onTriggered: locationBar.startEditing() }
+        }
+
+        Menu {
+            title: qsTr("&Tools")
+            MenuItem { text: qsTr("Recursive &File Search..."); onTriggered: fileSearchDialog.open() }
+            MenuItem { text: qsTr("&Cache & Temp Cleaner..."); onTriggered: cacheCleanerDialog.open() }
+            MenuItem { text: qsTr("&Large Files Scanner..."); onTriggered: largeFilesDialog.open() }
+            MenuItem { text: qsTr("&Unused App Uninstaller..."); onTriggered: appUninstallerDialog.open() }
+            MenuItem {
+                text: qsTr("All-in-One &Studio (Docs / Media / Krita Editor)...")
+                onTriggered: {
+                    if (root.selectedFiles.length > 0) studioWindow.openFile(root.selectedFiles[0])
+                    else studioWindow.show()
+                }
+            }
+            MenuSeparator {}
+            Action {
+                text: qsTr("Toggle Embedded &Terminal")
+                shortcut: "Shift+F4"
+                onTriggered: root.terminalVisible = !root.terminalVisible
+            }
+            Action { text: qsTr("Open External Terminal"); shortcut: "F4"; onTriggered: appBridge.open_terminal(appBridge.current_path) }
+            MenuItem { text: qsTr("&Storage & SD Card Health..."); onTriggered: { appBridge.refresh_devices(); sdHealthDialog.open() } }
+        }
+
+        Menu {
+            title: qsTr("&Help")
+            MenuItem { text: qsTr("&Keyboard Shortcuts"); onTriggered: shortcutsDialog.open() }
+            MenuItem { text: qsTr("&About KaaL File Explorer"); onTriggered: aboutDialog.open() }
+        }
+    }
+
+    ColumnLayout {
+        anchors.top: root.useNativeDecorations ? parent.top : titleBar.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        spacing: 0
+
+        // Main Workspace
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: 0
+
+            Sidebar {
+                id: sidebar
+                Layout.preferredWidth: root.sidebarCollapsed ? 0 : 225
+                Layout.minimumWidth: root.sidebarCollapsed ? 0 : 180
+                Layout.maximumWidth: root.sidebarCollapsed ? 0 : 290
+                Layout.fillHeight: true
+                visible: !root.sidebarCollapsed
+                currentPath: appBridge.current_path
+                theme: themeHelper
+                onPathClicked: function(path) { root.navigateTo(path) }
+                onSharingRequested: root.shareSelected()
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                // Primary Navigation Toolbar
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 46
+                    color: themeHelper.surfaceColor
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 4
+
+                        ToolButton {
+                            icon.source: "qrc:/icons/back.svg"
+                            enabled: appBridge.can_go_back
+                            onClicked: appBridge.go_back()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Back")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/forward.svg"
+                            enabled: appBridge.can_go_forward
+                            onClicked: appBridge.go_forward()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Forward")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/up.svg"
+                            onClicked: appBridge.go_up()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Up")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/home.svg"
+                            onClicked: appBridge.go_home()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Home")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/refresh.svg"
+                            onClicked: appBridge.refresh()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Refresh")
+                        }
+
+                        LocationBar {
+                            id: locationBar
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 6
+                            Layout.rightMargin: 6
+                            currentPath: appBridge.current_path
+                            theme: themeHelper
+                            onPathEntered: function(path) { root.navigateTo(path) }
+                        }
+
+                        ToolButton {
+                            icon.source: "qrc:/icons/search.svg"
+                            checked: searchBar.visible
+                            onClicked: searchBar.visible ? searchBar.close() : searchBar.open()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Quick Filter (Ctrl+F)")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/view-grid.svg"
+                            checkable: true
+                            checked: root.viewMode === 0
+                            onClicked: root.viewMode = 0
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Grid View")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/view-list.svg"
+                            checkable: true
+                            checked: root.viewMode === 1
+                            onClicked: root.viewMode = 1
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("List View")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/view-compact.svg"
+                            checkable: true
+                            checked: root.viewMode === 2
+                            onClicked: root.viewMode = 2
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Compact View")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/share.svg"
+                            checkable: true
+                            checked: root.sharingPanelVisible
+                            onClicked: root.sharingPanelVisible = !root.sharingPanelVisible
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("LAN Airdrop Sharing")
+                        }
+                        ToolButton {
+                            icon.source: "qrc:/icons/settings.svg"
+                            onClicked: preferencesDialog.open()
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Preferences")
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 1
+                        color: themeHelper.borderColor
+                    }
+                }
+
+                // Exclusive Configurable Feature Suite Toolbar
+                ExclusiveToolbar {
+                    id: exclusiveToolbar
+                    Layout.fillWidth: true
+                    visible: appBridge.show_exclusive_toolbar
+                    theme: themeHelper
+                    toolsCsv: appBridge.exclusive_tools_csv
+                    splitViewActive: root.splitViewEnabled
+                    inspectorActive: root.inspectorVisible
+                    terminalActive: root.terminalVisible
+
+                    onSearchClicked: fileSearchDialog.open()
+                    onCacheCleanerClicked: cacheCleanerDialog.open()
+                    onLargeFilesClicked: largeFilesDialog.open()
+                    onUninstallerClicked: appUninstallerDialog.open()
+                    onStudioClicked: {
+                        if (root.selectedFiles.length > 0) studioWindow.openFile(root.selectedFiles[0])
+                        else studioWindow.show()
+                    }
+                    onSplitViewClicked: root.splitViewEnabled = !root.splitViewEnabled
+                    onInspectorClicked: root.inspectorVisible = !root.inspectorVisible
+                    onTerminalClicked: root.terminalVisible = !root.terminalVisible
+                    onPreferencesClicked: preferencesDialog.open()
+                }
+
+                // Search Bar
+                SearchBar {
+                    id: searchBar
+                    Layout.fillWidth: true
+                    theme: themeHelper
+                    onSearchChanged: function(text) { appBridge.set_filter(text) }
+                    onClosed: appBridge.set_filter("")
+                }
+
+                // Tab Bar
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 32
+                    visible: root.tabs.length > 1
+                    color: themeHelper.sidebarColor
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 6
+                        spacing: 4
+
+                        TabBar {
+                            id: tabBar
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            Repeater {
+                                model: root.tabs
+                                TabButton {
+                                    text: modelData.label
+                                    height: 30
+                                    onClicked: {
+                                        if (appBridge.current_path !== modelData.path) {
+                                            appBridge.navigate_to(modelData.path)
+                                        }
+                                    }
+                                    ToolButton {
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 20
+                                        height: 20
+                                        visible: root.tabs.length > 1
+                                        icon.source: "qrc:/icons/close.svg"
+                                        onClicked: root.closeTab(index)
+                                    }
+                                }
+                            }
+                        }
+
+                        ToolButton {
+                            text: "+"
+                            implicitWidth: 28
+                            implicitHeight: 28
+                            onClicked: root.addTab(appBridge.current_path)
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("New Tab (Ctrl+T)")
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 1
+                        color: themeHelper.borderColor
+                    }
+                }
+
+                // Central Content: Split/File Views + Bottom Drawers + Right Inspector
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 0
+
+                    SplitView {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        orientation: Qt.Vertical
+
+                        // Horizontal Dolphin Split View (Primary + Optional Secondary Pane)
+                        SplitView {
+                            SplitView.fillWidth: true
+                            SplitView.fillHeight: true
+                            SplitView.minimumHeight: 220
+                            orientation: Qt.Horizontal
+
+                            FileView {
+                                id: fileView
+                                SplitView.fillWidth: true
+                                SplitView.fillHeight: true
+                                SplitView.minimumWidth: 260
+                                modelRef: fileModel
+                                viewMode: root.viewMode
+                                iconSize: appBridge.icon_size
+                                singleClickOpen: appBridge.single_click_open
+                                theme: themeHelper
+
+                                onItemActivated: function(path, isDir) {
+                                    if (isDir) root.navigateTo(path)
+                                    else root.openSelectedOrStudio(path)
+                                }
+
+                                onSelectionUpdated: function(paths) {
+                                    root.selectedFiles = paths
+                                }
+
+                                onContextMenuRequested: function(mx, my, path, name, isDir) {
+                                    root.contextTargetPath = path
+                                    root.contextTargetName = name
+                                    root.contextTargetIsDir = isDir
+                                    contextMenu.popup(mx, my)
+                                }
+                            }
+
+                            // Secondary Dolphin Split Pane
+                            ColumnLayout {
+                                visible: root.splitViewEnabled
+                                SplitView.preferredWidth: root.splitViewEnabled ? Math.max(320, parent.width * 0.45) : 0
+                                SplitView.fillHeight: true
+                                spacing: 0
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 36
+                                    color: themeHelper.sidebarColor
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
+                                        spacing: 6
+                                        Label { text: qsTr("Pane 2:"); font.bold: true; font.pixelSize: 11; color: themeHelper.primaryColor }
+                                        LocationBar {
+                                            Layout.fillWidth: true
+                                            currentPath: appBridge.secondary_path
+                                            theme: themeHelper
+                                            onPathEntered: function(p) { appBridge.navigate_secondary(p) }
+                                        }
+                                        ToolButton {
+                                            icon.source: "qrc:/icons/close.svg"
+                                            implicitWidth: 24
+                                            implicitHeight: 24
+                                            onClicked: root.splitViewEnabled = false
+                                        }
+                                    }
+                                    Rectangle {
+                                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                                        height: 1; color: themeHelper.borderColor
+                                    }
+                                }
+
+                                FileView {
+                                    id: secondaryFileView
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    modelRef: secondaryFileModel
+                                    viewMode: root.viewMode
+                                    iconSize: appBridge.icon_size
+                                    singleClickOpen: appBridge.single_click_open
+                                    theme: themeHelper
+
+                                    onItemActivated: function(path, isDir) {
+                                        if (isDir) appBridge.navigate_secondary(path)
+                                        else root.openSelectedOrStudio(path)
+                                    }
+                                    onSelectionUpdated: function(paths) {
+                                        root.selectedFiles = paths
+                                    }
+                                    onContextMenuRequested: function(mx, my, path, name, isDir) {
+                                        root.contextTargetPath = path
+                                        root.contextTargetName = name
+                                        root.contextTargetIsDir = isDir
+                                        contextMenu.popup(mx, my)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Embedded Terminal Drawer (Shift+F4)
+                        TerminalDrawer {
+                            id: terminalDrawer
+                            visible: root.terminalVisible
+                            SplitView.fillWidth: true
+                            SplitView.preferredHeight: root.terminalVisible ? 190 : 0
+                            SplitView.minimumHeight: root.terminalVisible ? 130 : 0
+                            theme: themeHelper
+                            currentPath: appBridge.current_path
+                            onCloseRequested: root.terminalVisible = false
+                        }
+
+                        // LAN Airdrop Sharing Panel (Ctrl+Shift+P)
+                        SharingPanel {
+                            id: sharingPanel
+                            visible: root.sharingPanelVisible
+                            SplitView.fillWidth: true
+                            SplitView.preferredHeight: root.sharingPanelVisible ? 220 : 0
+                            SplitView.minimumHeight: root.sharingPanelVisible ? 140 : 0
+                            theme: themeHelper
+                            selectedFiles: root.selectedFiles
+                            onSendRequested: function(peerId, files) {
+                                appBridge.send_files_to_peer(peerId, files.join("\n"))
+                            }
+                            onCloseRequested: root.sharingPanelVisible = false
+                        }
+                    }
+
+                    // Dolphin Information / Preview Inspector Dock (F11)
+                    InspectorPanel {
+                        id: inspectorPanel
+                        visible: root.inspectorVisible
+                        Layout.preferredWidth: root.inspectorVisible ? 270 : 0
+                        Layout.fillHeight: true
+                        theme: themeHelper
+                        itemPath: fileView.focusedPath
+                        itemName: fileView.focusedName
+                        itemIsDir: fileView.focusedIsDir
+                        itemIcon: fileView.focusedIcon
+                        itemSizeText: fileView.focusedSizeText
+                        itemModifiedText: fileView.focusedModifiedText
+                        itemPermissions: fileView.focusedPermissions
+                        itemMimeType: fileView.focusedMimeType
+                        onOpenInStudio: function(p) { studioWindow.openFile(p) }
+                        onCloseRequested: root.inspectorVisible = false
+                    }
+                }
+            }
+        }
+
+        // Status Bar with Dolphin Zoom Slider
+        StatusBar {
+            Layout.fillWidth: true
+            theme: themeHelper
+            itemCount: appBridge.item_count
+            selectedCount: root.selectedFiles.length
+            totalSizeText: appBridge.total_size_text
+            freeSpaceText: appBridge.free_space_text
+            statusMessage: appBridge.status_message
+            sharingEnabled: appBridge.sharing_enabled
+            connectedPeers: appBridge.connected_peers
+            iconSize: appBridge.icon_size
+            onIconSizeUpdated: function(sz) {
+                appBridge.set_preferences_json(JSON.stringify({ icon_size: sz }))
+            }
+        }
+    }
+
+    // Context Menu
+    Menu {
+        id: contextMenu
+
+        MenuItem {
+            visible: !root.contextTargetIsDir
+            text: qsTr("Open in All-in-One Studio")
+            onTriggered: studioWindow.openFile(root.contextTargetPath)
+        }
+        MenuItem {
+            text: root.contextTargetIsDir ? qsTr("Open Folder") : qsTr("Open with System App")
+            onTriggered: appBridge.open_item(root.contextTargetPath)
+        }
+        MenuItem {
+            text: qsTr("Open in New Tab")
+            visible: root.contextTargetIsDir
+            onTriggered: root.addTab(root.contextTargetPath)
+        }
+        MenuSeparator {}
+        MenuItem {
+            visible: root.splitViewEnabled
+            text: qsTr("Copy to Other Pane")
+            onTriggered: appBridge.transfer_to_pane(root.selectedFiles.join("\n"), appBridge.secondary_path, false)
+        }
+        MenuItem {
+            visible: root.splitViewEnabled
+            text: qsTr("Move to Other Pane")
+            onTriggered: appBridge.transfer_to_pane(root.selectedFiles.join("\n"), appBridge.secondary_path, true)
+        }
+        MenuItem {
+            text: qsTr("Cut")
+            onTriggered: appBridge.set_clipboard(root.selectedFiles.join("\n"), "cut")
+        }
+        MenuItem {
+            text: qsTr("Copy")
+            onTriggered: appBridge.set_clipboard(root.selectedFiles.join("\n"), "copy")
+        }
+        MenuItem {
+            text: qsTr("Paste")
+            enabled: appBridge.clipboard_count > 0
+            onTriggered: appBridge.paste_clipboard()
+        }
+        MenuItem {
+            text: qsTr("Duplicate")
+            onTriggered: appBridge.duplicate_item(root.contextTargetPath)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Rename...")
+            onTriggered: {
+                renameInput.text = root.contextTargetName
+                renameDialog.open()
+            }
+        }
+        MenuItem {
+            text: qsTr("Batch Rename...")
+            onTriggered: batchRenameDialog.open()
+        }
+        MenuItem {
+            text: qsTr("Move to Trash")
+            onTriggered: appBridge.delete_item(root.contextTargetPath, true)
+        }
+        MenuItem {
+            text: qsTr("Delete Permanently")
+            onTriggered: appBridge.delete_item(root.contextTargetPath, false)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Inspect / Checksums (F11)")
+            onTriggered: root.inspectorVisible = true
+        }
+        MenuItem {
+            text: qsTr("Share via LAN Airdrop")
+            onTriggered: root.shareSelected()
+        }
+    }
+
+    // All-in-One Studio Window (Docs, Spreadsheets, Presentations, PDF, EPUB, Krita Image, Video Editor)
+    StudioWindow {
+        id: studioWindow
+        theme: themeHelper
+    }
+
+    // Feature Suite Dialogs
+    PreferencesDialog {
+        id: preferencesDialog
+        theme: themeHelper
+    }
+
+    CacheCleanerDialog {
+        id: cacheCleanerDialog
+        theme: themeHelper
+    }
+
+    LargeFilesDialog {
+        id: largeFilesDialog
+        theme: themeHelper
+    }
+
+    AppUninstallerDialog {
+        id: appUninstallerDialog
+        theme: themeHelper
+    }
+
+    FileSearchDialog {
+        id: fileSearchDialog
+        theme: themeHelper
+        onOpenInStudioRequested: function(path) { studioWindow.openFile(path) }
+    }
+
+    BatchRenameDialog {
+        id: batchRenameDialog
+        selectedPaths: root.selectedFiles
+    }
+
+    FolderDialog {
+        id: openFolderDialog
+        title: qsTr("Open Folder")
+        currentFolder: "file://" + appBridge.current_path
+        onAccepted: root.navigateTo(selectedFolder.toString())
+    }
+
+    Dialog {
+        id: newFolderDialog
+        title: qsTr("Create New Folder")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        TextField {
+            id: newFolderInput
+            width: 320
+            placeholderText: qsTr("Folder name")
+            onAccepted: newFolderDialog.accept()
+        }
+        onOpened: { newFolderInput.text = ""; newFolderInput.forceActiveFocus() }
+        onAccepted: appBridge.create_folder(newFolderInput.text)
+    }
+
+    Dialog {
+        id: newFileDialog
+        title: qsTr("Create New File (TXT / MD / Code)")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        TextField {
+            id: newFileInput
+            width: 320
+            placeholderText: qsTr("notes.md")
+            onAccepted: newFileDialog.accept()
+        }
+        onOpened: { newFileInput.text = ""; newFileInput.forceActiveFocus() }
+        onAccepted: {
+            if (appBridge.create_file(newFileInput.text)) {
+                studioWindow.openFile(appBridge.current_path + "/" + newFileInput.text)
+            }
+        }
+    }
+
+    Dialog {
+        id: renameDialog
+        title: qsTr("Rename Item")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        TextField {
+            id: renameInput
+            width: 320
+            onAccepted: renameDialog.accept()
+        }
+        onOpened: renameInput.forceActiveFocus()
+        onAccepted: appBridge.rename_item(root.contextTargetPath, renameInput.text)
+    }
+
+    Dialog {
+        id: sdHealthDialog
+        title: qsTr("Storage & SD Card Health")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Close
+
+        ColumnLayout {
+            width: 440
+            spacing: 8
+            ListView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 240
+                clip: true
+                model: devicesModel
+                spacing: 6
+                delegate: Rectangle {
+                    width: ListView.view.width
+                    height: 54
+                    radius: 6
+                    color: themeHelper.sidebarColor
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        spacing: 8
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Label { text: model.mountPoint + " (" + model.fileSystem + ")"; font.bold: true }
+                            Label { text: model.devicePath + " — " + model.spaceText; font.pixelSize: 11; color: themeHelper.textSecondaryColor }
+                        }
+                        Label {
+                            text: model.isSdCard ? ("SD: " + model.healthStatus) : model.healthStatus
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        id: shortcutsDialog
+        title: qsTr("Keyboard Shortcuts")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Close
+
+        Label {
+            text: "Ctrl+L  Focus Location Bar\nCtrl+F  Filter Current Folder\nCtrl+Shift+F  Recursive File & Content Search\nCtrl+H  Toggle Hidden Files\nF3  Dolphin Split View (Dual Pane)\nF11  Inspector / Checksum Panel\nShift+F4  Embedded Terminal Drawer\nF4  External Terminal Here\nCtrl+B  Toggle Sidebar\nCtrl+T  New Tab\nCtrl+Shift+N  New Folder\nCtrl+Shift+P  Toggle LAN Sharing\nCtrl+,  Preferences"
+            font.pixelSize: 12
+        }
+    }
+
+    Dialog {
+        id: aboutDialog
+        title: qsTr("About KaaL File Explorer")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Close
+
+        ColumnLayout {
+            spacing: 8
+            Label { text: qsTr("KaaL File Explorer v0.1.0"); font.bold: true; font.pixelSize: 15 }
+            Label { text: qsTr("Universal Cross-Platform File Explorer with LAN Airdrop,\nDolphin Split/Inspector/Terminal Tools, Cache & App Cleaners,\nand All-in-One Docs/PDF/EPUB/Krita-Image/Video Studio\nBuilt with Rust + Qt6/QML (Linux Wayland/X11, macOS, Windows)") }
+        }
+    }
+}

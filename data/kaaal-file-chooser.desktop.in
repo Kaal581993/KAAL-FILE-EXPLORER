@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=KaaL File Chooser
+GenericName=File Chooser
+Comment=Shani OS File Chooser Portal
+Exec=kaaal-file-explorer --chooser %U
+Icon=kaaal-file-explorer
+Terminal=false
+Categories=System;FileManager;FileTools;Utility;Core;Qt;
+StartupNotify=true
+StartupWMClass=kaaal-file-explorer
+MimeType=inode/directory;
+X-Shani-Portal-FileChooser=true

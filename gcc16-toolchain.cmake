@@ -1,0 +1,32 @@
+# Toolchain file for GCC 16+ workaround
+set(CMAKE_CXX_KNOWN_FEATURES 
+    cxx_std_20
+    cxx_std_17
+    cxx_std_14
+    cxx_std_11
+    cxx_std_98
+    cxx_auto_type
+    cxx_decltype
+    cxx_defaulted_functions
+    cxx_delegating_constructors
+    cxx_deleted_functions
+    cxx_explicit_conversions
+    cxx_extern_templates
+    cxx_final
+    cxx_lambdas
+    cxx_local_type_template_args
+    cxx_noexcept
+    cxx_nonstatic_member_init
+    cxx_nullptr
+    cxx_override
+    cxx_range_for
+    cxx_right_angle_brackets
+    cxx_rvalue_references
+    cxx_static_assert
+    cxx_strong_enums
+    cxx_template_aliases
+    cxx_trailing_return_types
+    cxx_unicode_literals
+    cxx_variadic_templates
+    CACHE INTERNAL "Known CXX features for GCC 16+"
+)

@@ -1,0 +1,56 @@
+# Build artifacts
+/target/
+/build/
+*.o
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+
+# Cargo
+Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Qt
+*.qm
+*.qrc.cpp
+moc_*.cpp
+ui_*.h
+
+# Logs
+*.log
+*.trace
+
+# Test output
+coverage/
+*.profraw
+*.profdata
+
+# Packaging
+*.deb
+*.rpm
+*.tar.gz
+*.AppImage
+*.flatpak
+
+# Local config
+config.toml
+*.local.toml
+
+# Rust
+.rustfmt.toml
+clippy.toml
+
+# Agent system skills
+/skills/

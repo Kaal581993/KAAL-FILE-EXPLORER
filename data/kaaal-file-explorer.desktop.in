@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=KaaL File Explorer
+GenericName=File Manager
+Comment=Universal Cross-Platform File Explorer with LAN Airdrop, Cleaners & All-in-One Studio
+Exec=kaaal-file-explorer %U
+Icon=kaaal-file-explorer
+Terminal=false
+Categories=System;FileManager;FileTools;Utility;Core;Qt;
+Keywords=folder;manager;explorer;files;airdrop;share;lan;network;studio;cleaner;pdf;editor;shani;
+StartupNotify=true
+StartupWMClass=kaaal-file-explorer
+MimeType=inode/directory;x-content/audio-cdda;x-content/audio-player;x-content/image-dcf;x-content/image-picturecd;x-content/video-dv;x-content/video-svcd;x-content/video-vcd;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=New Window
+Exec=kaaal-file-explorer --new-window
+
+# Shani OS specific
+X-Shani-FileManager=true
+X-Shani-Default-FileManager=true
+X-Shani-Portal-FileChooser=true
