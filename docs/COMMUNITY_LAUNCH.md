@@ -1,6 +1,6 @@
 # Community Launch, Registry & Search Indexing Guide
 
-Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0)), this checklist orders every upstream submission accurately by eligibility rules and authentication requirements.
+Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this checklist orders every upstream submission accurately by eligibility rules and authentication requirements.
 
 ---
 
@@ -30,16 +30,15 @@ Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal5
 ## 2. Curated Lists & Search Engine Indexing
 
 - **Google / Bing Indexing (GitHub Pages)**:
-  - Static landing page + OpenGraph + Schema.org `SoftwareApplication` JSON-LD + `sitemap.xml` live in `docs/`.
+  - Static landing page + OpenGraph + Schema.org `SoftwareApplication` JSON-LD + `sitemap.xml` are live at `https://kaal581993.github.io/KAAL-FILE-EXPLORER/`.
   - Submit `https://kaal581993.github.io/KAAL-FILE-EXPLORER/sitemap.xml` in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters) for fast crawling.
-- **`awesome-wayland` (`natpen/awesome-wayland`)** — Eligible immediately (no star minimum; uses `[Title](url) — Description`):
-  ```markdown
-  * [KaaL File Explorer](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) — Native Wayland Rust + Qt 6/QML file explorer featuring Dolphin-inspired split view/terminal/inspector, encrypted LAN Airdrop, system cleaners, and an All-in-One Studio.
-  ```
-- **`awesome-rust` (`rust-unofficial/awesome-rust`)** — Submit **after** reaching **>50 GitHub stars or >2,000 crates.io downloads** (per `CONTRIBUTING.md`):
-  ```markdown
-  - [Kaal581993/KAAL-FILE-EXPLORER](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) [[kaaal-file-explorer](https://crates.io/crates/kaaal-file-explorer)] - Cross-platform Rust + Qt 6/QML file explorer featuring native Wayland rendering, Dolphin-inspired split view, encrypted LAN Airdrop, and All-in-One Studio.
-  ```
+- **Awesome Lists Status**:
+  - `natpen/awesome-wayland` and `JesseTG/awesome-qt` are **archived (read-only)** on GitHub.
+  - `rcalixte/awesome-wayland` restricts entries strictly to Wayland-protocol-specific tools (excluding cross-platform Qt/GTK desktop applications).
+  - **`awesome-rust` (`rust-unofficial/awesome-rust`)** — Submit **after** reaching **>50 GitHub stars or >2,000 crates.io downloads** (per `CONTRIBUTING.md`):
+    ```markdown
+    - [Kaal581993/KAAL-FILE-EXPLORER](https://github.com/Kaal581993/KAAL-FILE-EXPLORER) [[kaaal-file-explorer](https://crates.io/crates/kaaal-file-explorer)] - Cross-platform Rust + Qt 6/QML file explorer featuring native Wayland rendering, Dolphin-inspired split view, encrypted LAN Airdrop, and All-in-One Studio.
+    ```
 
 ---
 
