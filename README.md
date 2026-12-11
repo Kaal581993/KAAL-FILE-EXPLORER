@@ -157,9 +157,17 @@ Automated multi-OS artifacts are published at [`v0.1.0`](https://github.com/Kaal
 | **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-0.1.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-macos-arm64.dmg) |
 | **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/SHA256SUMS.txt) |
 
+- **macOS (Homebrew Tap — Live)**:
+  ```bash
+  brew install --cask kaal581993/tap/kaaal-file-explorer
+  ```
+- **Windows (Scoop Bucket — Live)**:
+  ```powershell
+  scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket
+  scoop install kaaal-file-explorer
+  ```
+- **Windows (WinGet & Local Manifests)**: Submitted to `microsoft/winget-pkgs` (`packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.0/`)
 - **Arch Linux (`packaging/aur/`)**: `kaaal-file-explorer-bin` & `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO`
-- **Windows (`packaging/winget/` & `packaging/scoop/`)**: WinGet `1.12.0` multi-file manifests (`packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.0/`) & Scoop (`kaaal-file-explorer.json`)
-- **macOS (`packaging/homebrew/`)**: Homebrew Cask formula (`kaaal-file-explorer.rb`)
 - **Rust (`crates.io` metadata configured)**:
   ```bash
   # Requires system Qt 6 development libraries
