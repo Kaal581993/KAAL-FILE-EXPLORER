@@ -58,6 +58,7 @@ qrc!(qml_resources,
         "ToolbarConfigDialog.qml",
         "DownloadServicesDialog.qml",
         "ThemeEditorDialog.qml",
+        "GitHubDialog.qml",
         "icons/app-icon.svg",
         "icons/application-pdf.svg",
         "icons/application-x-executable.svg",
@@ -390,6 +391,9 @@ struct AppBridge {
     custom_text_color: qt_property!(QString; NOTIFY appearance_changed),
     custom_folder_color: qt_property!(QString; NOTIFY appearance_changed),
     app_version: qt_property!(QString; CONST),
+    github_signed_in: qt_property!(bool; NOTIFY github_changed),
+    github_user: qt_property!(QString; NOTIFY github_changed),
+    github_auth_source: qt_property!(QString; NOTIFY github_changed),
 
     // Tool summary counters
     cache_total_text: qt_property!(QString; NOTIFY tools_changed),
@@ -423,6 +427,7 @@ struct AppBridge {
     sort_changed: qt_signal!(),
     tools_changed: qt_signal!(),
     studio_requested: qt_signal!(),
+    github_changed: qt_signal!(),
 
     navigate_to: qt_method!(
         fn navigate_to(&mut self, path: QString) {
@@ -2252,6 +2257,272 @@ struct AppBridge {
         }
     ),
 
+    // =========================================================================
+    // Auto GitHub Sign-In & Git / GitHub Operations
+    // =========================================================================
+    github_auto_sign_in: qt_method!(
+        fn github_auto_sign_in(&mut self) -> QString {
+            let st = utils::github::auto_detect_and_verify();
+            self.github_signed_in = st.signed_in;
+            self.github_user = st.username.clone().into();
+            self.github_auth_source = st.auth_source.clone().into();
+            self.github_changed();
+            self.set_status(&st.message);
+            serde_json::to_string(&st).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    github_sign_in_web: qt_method!(
+        fn github_sign_in_web(&mut self) -> QString {
+            let msg = utils::github::trigger_browser_sign_in();
+            self.set_status(&msg);
+            msg.into()
+        }
+    ),
+
+    github_sign_in_token: qt_method!(
+        fn github_sign_in_token(&mut self, token: QString) -> QString {
+            let st = utils::github::sign_in_with_token(&token.to_string());
+            self.github_signed_in = st.signed_in;
+            self.github_user = st.username.clone().into();
+            self.github_auth_source = st.auth_source.clone().into();
+            self.github_changed();
+            self.set_status(&st.message);
+            serde_json::to_string(&st).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    github_sign_out: qt_method!(
+        fn github_sign_out(&mut self) -> QString {
+            let st = utils::github::sign_out();
+            self.github_signed_in = st.signed_in;
+            self.github_user = st.username.clone().into();
+            self.github_auth_source = st.auth_source.clone().into();
+            self.github_changed();
+            self.set_status(&st.message);
+            serde_json::to_string(&st).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    github_inspect_repo: qt_method!(
+        fn github_inspect_repo(&self, dir_path: QString) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let st = utils::github::inspect_git_repo(&path);
+            serde_json::to_string(&st).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    github_init_repo: qt_method!(
+        fn github_init_repo(&mut self, dir_path: QString) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::git_init_repo(&path);
+            self.set_status(&msg);
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    github_commit: qt_method!(
+        fn github_commit(&mut self, dir_path: QString, message: QString) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::git_stage_and_commit(&path, &message.to_string());
+            self.set_status(&msg);
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    github_pull: qt_method!(
+        fn github_pull(&mut self, dir_path: QString) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::git_pull(&path);
+            self.set_status(&msg);
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    github_push: qt_method!(
+        fn github_push(&mut self, dir_path: QString, include_tags: bool) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::git_push(&path, include_tags);
+            self.set_status(&msg);
+            msg.into()
+        }
+    ),
+
+    github_checkout_branch: qt_method!(
+        fn github_checkout_branch(&mut self, dir_path: QString, branch: QString, create: bool) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::git_checkout_branch(&path, &branch.to_string(), create);
+            self.set_status(&msg);
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    github_clone_repo: qt_method!(
+        fn github_clone_repo(&mut self, url_or_slug: QString, target_dir: QString) -> QString {
+            let dest = target_dir.to_string();
+            let parent = if dest.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                dest
+            };
+            match utils::github::clone_repository(&url_or_slug.to_string(), &parent) {
+                Ok(out) => {
+                    let msg = format!("Cloned into {}:\n{}", parent, out);
+                    self.set_status(&msg);
+                    self.refresh();
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Clone failed: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    github_list_repos: qt_method!(
+        fn github_list_repos(&self, query: QString) -> QString {
+            let repos = utils::github::list_repositories(&query.to_string());
+            serde_json::to_string(&repos).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    github_create_repo: qt_method!(
+        fn github_create_repo(
+            &mut self,
+            dir_path: QString,
+            name: QString,
+            description: QString,
+            is_private: bool,
+            push_current: bool,
+        ) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::create_github_repo(
+                &path,
+                &name.to_string(),
+                &description.to_string(),
+                is_private,
+                push_current,
+            );
+            self.set_status(&msg);
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    github_repo_details: qt_method!(
+        fn github_repo_details(&self, slug: QString) -> QString {
+            let details = utils::github::fetch_repo_details(&slug.to_string());
+            serde_json::to_string(&details).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    github_publish_release: qt_method!(
+        fn github_publish_release(
+            &mut self,
+            dir_path: QString,
+            slug: QString,
+            tag: QString,
+            title: QString,
+            notes: QString,
+            prerelease: bool,
+        ) -> QString {
+            let target = dir_path.to_string();
+            let path = if target.trim().is_empty() {
+                self.current_path.to_string()
+            } else {
+                target
+            };
+            let msg = utils::github::publish_github_release(
+                &path,
+                &slug.to_string(),
+                &tag.to_string(),
+                &title.to_string(),
+                &notes.to_string(),
+                prerelease,
+            );
+            self.set_status(&msg);
+            msg.into()
+        }
+    ),
+
+    github_create_issue: qt_method!(
+        fn github_create_issue(&mut self, slug: QString, title: QString, body: QString) -> QString {
+            let msg = utils::github::create_github_issue(
+                &slug.to_string(),
+                &title.to_string(),
+                &body.to_string(),
+            );
+            self.set_status(&msg);
+            msg.into()
+        }
+    ),
+
+    github_create_gist: qt_method!(
+        fn github_create_gist(
+            &mut self,
+            paths_newline: QString,
+            description: QString,
+            public_gist: bool,
+        ) -> QString {
+            let paths: Vec<String> = paths_newline
+                .to_string()
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+            let msg = utils::github::create_gist_from_paths(&paths, &description.to_string(), public_gist);
+            self.set_status(&msg);
+            msg.into()
+        }
+    ),
+
+    open_external_url: qt_method!(
+        fn open_external_url(&self, url: QString) -> bool {
+            utils::github::open_url_in_browser(&url.to_string()).is_ok()
+        }
+    ),
+
     launch_new_window: qt_method!(
         fn launch_new_window(&self) {
             if let Ok(exe) = std::env::current_exe() {
@@ -2702,6 +2973,7 @@ fn main() -> Result<()> {
     };
 
     let sys_app = detect_system_appearance();
+    let gh_quick = utils::github::quick_auth_state();
     let icon_resolver = Rc::new(RefCell::new(IconResolver::new()));
 
     let theme_str = match config.appearance.theme {
@@ -2793,6 +3065,9 @@ fn main() -> Result<()> {
         custom_text_color: config.appearance.custom_text_color.clone().into(),
         custom_folder_color: config.appearance.custom_folder_color.clone().into(),
         app_version: env!("CARGO_PKG_VERSION").into(),
+        github_signed_in: gh_quick.signed_in,
+        github_user: gh_quick.username.into(),
+        github_auth_source: gh_quick.auth_source.into(),
         studio_open_request_path: initial_studio_file.into(),
         startup_panel: args.panel.clone().unwrap_or_default().into(),
         runtime: Some(runtime.clone()),

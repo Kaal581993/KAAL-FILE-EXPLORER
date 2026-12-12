@@ -1,15 +1,15 @@
 # Community Launch, Registry & Search Indexing Guide
 
-Now that `v2.0.0` is published ([`releases/tag/v2.0.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
+Now that `v2.1.0` is published ([`releases/tag/v2.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
 
 ---
 
 ## 1. Live Package Repositories & Active Pull Requests
 
-- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst`)
+- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst`)
   ```bash
   # Direct one-shot install:
-  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst
 
   # Or subscribe to [kaal] in /etc/pacman.conf:
   printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
@@ -58,8 +58,8 @@ Now that `v2.0.0` is published ([`releases/tag/v2.0.0`](https://github.com/Kaal5
 - **URL:** `https://github.com/Kaal581993/KAAL-FILE-EXPLORER`
 
 ### `r/rust`, `r/kde`, `r/linux`, and Lobsters
-- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v2.0.0 — Rust + Qt 6/QML file manager with HDD/USB/SD & NTFS recovery, 5-star ratings, KDE themes/plugins, LAN Airdrop & All-in-One Studio`
-- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v2.0.0 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View & Service Menus, NTFS recovery, KDE color editor, expandable ribbon & All-in-One Studio`
+- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v2.1.0 — Rust + Qt 6/QML file manager with HDD/USB/SD & NTFS recovery, 5-star ratings, KDE themes/plugins, LAN Airdrop & All-in-One Studio`
+- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v2.1.0 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View & Service Menus, NTFS recovery, KDE color editor, expandable ribbon & All-in-One Studio`
 - Key highlights:
   - Drives & Storage: Detects mounted + unmounted HDD/NVMe/USB/SD drives, fixes dirty NTFS volumes (`ntfsfix`), plus bundled diagnostic/recovery script (`scripts/drive-health-recover.sh`).
   - Productivity & Customization: Multi-select checkboxes, 5-star ratings, item counts + Created/Modified/Edited details, KDE `.colors` + custom folder color editor, Dolphin-style dual-pane toolbar builder, expandable command ribbon, and KDE Store OCS plugin browser.

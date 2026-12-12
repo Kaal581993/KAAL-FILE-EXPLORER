@@ -32,6 +32,7 @@ Dialog {
         { id: "inspector", label: qsTr("Inspector (F11)") },
         { id: "terminal", label: qsTr("Terminal (Shift+F4)") },
         { id: "drives", label: qsTr("Drives & NTFS Manager") },
+        { id: "github", label: qsTr("GitHub Auto Sign-In & Ops") },
         { id: "themes", label: qsTr("Themes & Folder Color") },
         { id: "services", label: qsTr("Download Services & Plugins") },
         { id: "share_airdrop", label: qsTr("Share via LAN Airdrop") },

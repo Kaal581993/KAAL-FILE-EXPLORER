@@ -186,6 +186,7 @@ ApplicationWindow {
                 else if (token === "themes") Qt.callLater(function() { themeEditorDialog.open() })
                 else if (token === "services") Qt.callLater(function() { downloadServicesDialog.open() })
                 else if (token === "toolbars") Qt.callLater(function() { toolbarConfigDialog.open() })
+                else if (token === "github") Qt.callLater(function() { githubDialog.open() })
             }
         }
     }
@@ -439,6 +440,7 @@ ApplicationWindow {
         Menu {
             title: qsTr("&Tools")
             MenuItem { text: qsTr("&Drives, USB/SD & NTFS Recovery Manager..."); onTriggered: drivesManagerDialog.open() }
+            MenuItem { text: qsTr("&GitHub Auto Sign-In, Clone & Ops..."); onTriggered: githubDialog.open() }
             MenuItem { text: qsTr("&Download Services, KDE Plugins & Themes..."); onTriggered: downloadServicesDialog.open() }
             MenuItem { text: qsTr("Theme & Folder Color &Editor..."); onTriggered: themeEditorDialog.open() }
             MenuItem { text: qsTr("Configure &Toolbars & Profiles..."); onTriggered: toolbarConfigDialog.open() }
@@ -496,6 +498,7 @@ ApplicationWindow {
                 onPathClicked: function(path) { root.navigateTo(path) }
                 onSharingRequested: root.shareSelected()
                 onManageDrivesRequested: drivesManagerDialog.open()
+                onGithubRequested: githubDialog.open()
             }
 
             ColumnLayout {
@@ -669,6 +672,14 @@ ApplicationWindow {
                     onDownloadServicesClicked: downloadServicesDialog.open()
                     onToolbarConfigClicked: toolbarConfigDialog.open()
                     onShareAirdropClicked: root.shareSelected()
+                    onGithubClicked: githubDialog.open()
+                    onGitPullClicked: {
+                        var target = root.selectedFiles.length > 0 ? root.selectedFiles[0] : appBridge.current_path
+                        appBridge.github_pull(appBridge.current_path)
+                    }
+                    onGitPushClicked: {
+                        appBridge.github_push(appBridge.current_path, false)
+                    }
                 }
 
                 // Search Bar
@@ -1059,6 +1070,26 @@ ApplicationWindow {
             text: qsTr("Inspect / Checksums (F11)")
             onTriggered: root.inspectorVisible = true
         }
+        Menu {
+            title: qsTr("GitHub & Git Operations")
+            MenuItem {
+                text: qsTr("Open GitHub Manager & Auto Sign-In...")
+                onTriggered: githubDialog.open()
+            }
+            MenuItem {
+                text: qsTr("Git Pull (Active Folder / Repo)")
+                onTriggered: appBridge.github_pull(root.contextTargetIsDir ? root.contextTargetPath : appBridge.current_path)
+            }
+            MenuItem {
+                text: qsTr("Git Push (Active Folder / Repo)")
+                onTriggered: appBridge.github_push(root.contextTargetIsDir ? root.contextTargetPath : appBridge.current_path, false)
+            }
+            MenuItem {
+                visible: !root.contextTargetIsDir
+                text: qsTr("Share Selected as GitHub Gist")
+                onTriggered: appBridge.github_create_gist(root.selectedFiles.join("\n"), "Shared from KaaL File Explorer", false)
+            }
+        }
         MenuItem {
             text: qsTr("Share via LAN Airdrop")
             onTriggered: root.shareSelected()
@@ -1093,6 +1124,12 @@ ApplicationWindow {
         onOpenShortcutsRequested: shortcutsDialog.open()
         onOpenToolbarConfigRequested: toolbarConfigDialog.open()
         onOpenDrivesManagerRequested: drivesManagerDialog.open()
+    }
+
+    GitHubDialog {
+        id: githubDialog
+        theme: themeHelper
+        selectedPathsText: root.selectedFiles.join("\n")
     }
 
     DrivesManagerDialog {

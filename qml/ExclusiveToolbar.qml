@@ -51,6 +51,9 @@ Rectangle {
     signal downloadServicesClicked()
     signal toolbarConfigClicked()
     signal shareAirdropClicked()
+    signal githubClicked()
+    signal gitPullClicked()
+    signal gitPushClicked()
 
     function hasTool(name) {
         if (!toolsCsv || toolsCsv.length === 0) return true
@@ -214,6 +217,17 @@ Rectangle {
                         onClicked: root.downloadServicesClicked()
                     }
                     ToolButton {
+                        visible: hasTool("github")
+                        text: appBridge.github_signed_in && appBridge.github_user.length > 0
+                            ? ("GitHub @" + appBridge.github_user)
+                            : qsTr("GitHub Sign-In")
+                        font.pixelSize: 11
+                        implicitHeight: 28
+                        onClicked: root.githubClicked()
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTr("Auto GitHub Sign-In, Clone, Commit, Pull/Push & Releases")
+                    }
+                    ToolButton {
                         visible: hasTool("share_airdrop")
                         icon.source: "qrc:/icons/share.svg"
                         text: qsTr("Airdrop")
@@ -360,6 +374,9 @@ Rectangle {
                         Button { text: qsTr("All-in-One Studio"); implicitHeight: 28; onClicked: root.studioClicked() }
                         Button { text: qsTr("Terminal Drawer"); implicitHeight: 28; checkable: true; checked: root.terminalActive; onClicked: root.terminalClicked() }
                         Button { text: qsTr("LAN Airdrop"); implicitHeight: 28; onClicked: root.shareAirdropClicked() }
+                        Button { text: appBridge.github_signed_in ? ("GitHub @" + (appBridge.github_user || "User")) : qsTr("GitHub Sign-In..."); highlighted: true; implicitHeight: 28; onClicked: root.githubClicked() }
+                        Button { text: qsTr("Git Pull"); implicitHeight: 28; onClicked: root.gitPullClicked() }
+                        Button { text: qsTr("Git Push"); implicitHeight: 28; onClicked: root.gitPushClicked() }
                         Item { Layout.fillWidth: true }
                     }
                 }

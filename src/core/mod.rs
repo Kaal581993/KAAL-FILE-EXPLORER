@@ -18,6 +18,7 @@ pub fn default_exclusive_tools() -> Vec<String> {
         "split_view".to_string(),
         "terminal".to_string(),
         "drives".to_string(),
+        "github".to_string(),
         "themes".to_string(),
         "services".to_string(),
         "preferences".to_string(),

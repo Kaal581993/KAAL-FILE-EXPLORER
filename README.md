@@ -1,6 +1,6 @@
 # KaaL File Explorer
 
-[![Release v2.0.0](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?include_prereleases&style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0)
+[![Release v2.1.0](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?include_prereleases&style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/ci.yml)
 [![Release Builds](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/release.yml?style=flat-square&label=Release%20Builds)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/release.yml)
 [![Platforms](https://img.shields.io/badge/platform-Linux%20Wayland%20%7C%20Windows%20%7C%20macOS-818cf8?style=flat-square)](#prebuilt-downloads--package-registries)
@@ -8,14 +8,17 @@
 
 **Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, KDE Dolphin productivity panels, Windows Explorer-style expandable ribbon & checkboxes, NTFS/USB/SD mount & recovery manager, KDE theme/service-menu integration, encrypted LAN Airdrop sharing, and zero-permission local system tools for **Linux, macOS, and Windows**.
 
-> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v2.0.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
+> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v2.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
 
 ![KaaL File Explorer Launcher Icon](data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg)
 
 ---
 
-## What's New in v2.0.0
+## What's New in v2.1.0
 
+- **Auto GitHub Sign-In & Integrated Git / GitHub Operations (`--panel github`)**:
+  - Automatically detects existing local GitHub credentials (`gh` CLI / `~/.config/gh/hosts.yml`, saved PAT, `GITHUB_TOKEN`, `git` identity & SSH keys), plus 1-click **Browser OAuth (`gh auth login -w`)** or **Token Sign-In** stored securely (`0600`).
+  - Full in-app **Git Sync & GitHub Suite**: Stage & Commit, Pull (`--rebase`), Push (+ Tags), Switch/Create Branches, **Clone Any Repo / `owner/repo` into Active Folder**, Publish Active Folder as a New GitHub Repo, Inspect Releases / GitHub Actions CI Runs / Open Issues & PRs, Publish Tagged GitHub Releases, Create Issues, and Share Selected Files as GitHub Gists.
 - **HDD / SSD / USB / SD Card Detection, Mount/Unmount & NTFS Auto-Recovery**:
   - Detects both **mounted and unmounted** partitions (`lsblk` + `sysinfo`) with Drive Kind tags (`NVMe`, `SATA`, `USB`, `SD`), read-only flags, SMART health hints, and one-click **Mount / Unmount / Safe Eject** from both the Sidebar and the dedicated **Drives & NTFS Manager (`--panel drives`)**.
   - Automatic **NTFS Dirty-Bit / Windows Hibernation recovery** (`ntfs-3g` / `ntfs3` / `pkexec ntfsfix -d`) plus an embedded & standalone **Auto Drive Detection Error & Recovery Script** ([`scripts/drive-health-recover.sh`](scripts/drive-health-recover.sh)).
@@ -164,22 +167,22 @@ Measured live on `Garuda Linux` (`Linux 7.3.6-zen1-2-zen`, `Intel Core i7-10510U
 
 ## Prebuilt Downloads & Package Registries
 
-Automated multi-OS artifacts are published at [`v2.0.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
+Automated multi-OS artifacts are published at [`v2.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-| Platform | Artifact | Direct `v2.0.0` Download |
+| Platform | Artifact | Direct `v2.1.0` Download |
 |---|---|---|
-| **Arch Linux / Garuda / Manjaro** | Pacman package (`x86_64`) | [`kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst) |
-| **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-2.0.0-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-x86_64.AppImage) |
-| **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_2.0.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer_2.0.0_amd64.deb) |
-| **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-2.0.0-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-linux-x86_64.tar.gz) |
-| **Windows (x86_64)** | Standalone `.zip` (`windeployqt`) | [`kaaal-file-explorer-2.0.0-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-windows-x86_64.zip) |
-| **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-2.0.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-macos-arm64.dmg) |
-| **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/SHA256SUMS.txt) |
+| **Arch Linux / Garuda / Manjaro** | Pacman package (`x86_64`) | [`kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst) |
+| **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-2.1.0-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-x86_64.AppImage) |
+| **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_2.1.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer_2.1.0_amd64.deb) |
+| **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-2.1.0-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-linux-x86_64.tar.gz) |
+| **Windows (x86_64)** | Standalone `.zip` (`windeployqt`) | [`kaaal-file-explorer-2.1.0-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-windows-x86_64.zip) |
+| **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-2.1.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-macos-arm64.dmg) |
+| **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/SHA256SUMS.txt) |
 
 - **Arch Linux (`[kaal]` Pacman Repo — Live)**:
   ```bash
   # Direct one-shot install (downloads locally so pacman uses LocalFileSigLevel):
-  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst
 
   # Or subscribe to the [kaal] pacman repository for updates:
   printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
@@ -256,6 +259,7 @@ kaaal-file-explorer ~/Pictures/photo.png
 
 # Jump directly into a built-in utility or panel (comma-separated supported)
 kaaal-file-explorer --panel split,inspector,terminal
+kaaal-file-explorer --panel github      # Auto GitHub Sign-In, Clone, Commit/Push & Releases
 kaaal-file-explorer --panel drives      # Drives, USB/SD & NTFS Recovery Manager
 kaaal-file-explorer --panel theme       # Theme & Folder Color Editor
 kaaal-file-explorer --panel toolbars    # Toolbar Builder & Profile Installer

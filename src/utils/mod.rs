@@ -1,5 +1,6 @@
 // Utility functions
 
+pub mod github;
 pub mod kde_store;
 pub mod metadata;
 pub mod system_theme;

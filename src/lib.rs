@@ -73,4 +73,37 @@ mod tests {
             "folder-red"
         );
     }
+
+    #[test]
+    fn test_github_slug_and_clone_normalization() {
+        assert_eq!(
+            utils::github::extract_github_slug(
+                "https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git"
+            ),
+            "Kaal581993/KAAL-FILE-EXPLORER"
+        );
+        assert_eq!(
+            utils::github::extract_github_slug("git@github.com:Kaal581993/KAAL-FILE-EXPLORER.git"),
+            "Kaal581993/KAAL-FILE-EXPLORER"
+        );
+        assert_eq!(
+            utils::github::normalize_clone_url("Kaal581993/KAAL-FILE-EXPLORER"),
+            "https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git"
+        );
+    }
+
+    #[test]
+    fn test_github_porcelain_and_base64() {
+        let parsed =
+            utils::github::parse_porcelain_lines(" M src/main.rs\n?? qml/GitHubDialog.qml\n");
+        assert_eq!(parsed.len(), 2);
+        assert_eq!(parsed[0].status, "M");
+        assert_eq!(parsed[0].path, "src/main.rs");
+        assert_eq!(parsed[1].status, "??");
+        assert_eq!(parsed[1].path, "qml/GitHubDialog.qml");
+        assert_eq!(
+            utils::github::base64_encode(b"x-access-token:abc"),
+            "eC1hY2Nlc3MtdG9rZW46YWJj"
+        );
+    }
 }

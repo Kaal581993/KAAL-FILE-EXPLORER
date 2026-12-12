@@ -12,6 +12,7 @@ Rectangle {
     signal pathClicked(string path)
     signal sharingRequested()
     signal manageDrivesRequested()
+    signal githubRequested()
 
     function reloadPlaces() {
         placesModel.clear()
@@ -150,6 +151,18 @@ Rectangle {
                 active: false
                 theme: root.theme
                 onClicked: root.manageDrivesRequested()
+            }
+
+            PlaceItem {
+                Layout.fillWidth: true
+                name: appBridge.github_signed_in && appBridge.github_user.length > 0
+                    ? ("GitHub (@" + appBridge.github_user + ")")
+                    : qsTr("GitHub Sign-In & Ops")
+                path: ""
+                iconSource: root.netIcon
+                active: false
+                theme: root.theme
+                onClicked: root.githubRequested()
             }
 
             PlaceItem {
