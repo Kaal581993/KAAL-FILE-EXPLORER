@@ -13,6 +13,10 @@ Rectangle {
     property string itemIcon: ""
     property string itemSizeText: ""
     property string itemModifiedText: ""
+    property string itemCreatedText: ""
+    property string itemAccessedText: ""
+    property string itemFileTypeText: ""
+    property int itemRating: 0
     property string itemPermissions: ""
     property string itemMimeType: ""
     property string checksumResult: ""
@@ -95,6 +99,40 @@ Rectangle {
             color: theme ? theme.textPrimaryColor : "#eff1f5"
         }
 
+        // Interactive Star Rating
+        RowLayout {
+            visible: root.itemPath.length > 0
+            spacing: 4
+            Label {
+                text: qsTr("Rating:")
+                font.pixelSize: 11
+                color: theme ? theme.textSecondaryColor : "#888888"
+            }
+            Repeater {
+                model: 5
+                delegate: Item {
+                    width: 16
+                    height: 18
+                    readonly property int sv: index + 1
+                    Label {
+                        anchors.centerIn: parent
+                        text: sv <= root.itemRating ? "★" : "☆"
+                        font.pixelSize: 14
+                        color: sv <= root.itemRating ? (theme ? theme.primaryColor : "#3daee9") : (theme ? theme.textSecondaryColor : "#888888")
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            var nxt = root.itemRating === sv ? 0 : sv
+                            root.itemRating = nxt
+                            appBridge.set_item_rating(root.itemPath, nxt)
+                        }
+                    }
+                }
+            }
+        }
+
         GridLayout {
             columns: 2
             columnSpacing: 10
@@ -103,13 +141,19 @@ Rectangle {
             visible: root.itemPath.length > 0
 
             Label { text: qsTr("Type:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
-            Label { text: root.itemMimeType || (root.itemIsDir ? "Folder" : "File"); font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
+            Label { text: root.itemFileTypeText || root.itemMimeType || (root.itemIsDir ? "Folder" : "File"); font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
 
-            Label { text: qsTr("Size:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
+            Label { text: qsTr("Size / Items:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
             Label { text: root.itemSizeText; font.pixelSize: 11 }
+
+            Label { text: qsTr("Created:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
+            Label { text: root.itemCreatedText || "-"; font.pixelSize: 11 }
 
             Label { text: qsTr("Modified:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
             Label { text: root.itemModifiedText || "-"; font.pixelSize: 11 }
+
+            Label { text: qsTr("Edited / Acc:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
+            Label { text: root.itemAccessedText || "-"; font.pixelSize: 11 }
 
             Label { text: qsTr("Perms:"); font.pixelSize: 11; color: theme ? theme.textSecondaryColor : "#888888" }
             Label { text: root.itemPermissions || "-"; font.pixelSize: 11 }

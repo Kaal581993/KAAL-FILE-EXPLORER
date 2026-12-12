@@ -30,9 +30,36 @@ ApplicationWindow {
     property string contextTargetName: ""
     property bool contextTargetIsDir: false
     property var tabs: [{ path: appBridge.current_path, label: tabLabel(appBridge.current_path) }]
+    property var customServiceActions: []
 
     function ping() {
         return true
+    }
+
+    function reloadCustomServices() {
+        try {
+            var all = JSON.parse(appBridge.list_services_json())
+            var out = []
+            for (var i = 0; i < all.length; i++) {
+                if (all[i].enabled && all[i].category === "KDE Service Menu" && all[i].exec_cmd.length > 0) {
+                    out.push(all[i])
+                }
+            }
+            customServiceActions = out
+        } catch (e) {
+            customServiceActions = []
+        }
+    }
+
+    function isArchivePath(p) {
+        var low = (p || "").toLowerCase()
+        return low.endsWith(".zip") || low.endsWith(".tar.gz") || low.endsWith(".tgz")
+            || low.endsWith(".tar.xz") || low.endsWith(".tar.zst") || low.endsWith(".tar.bz2")
+    }
+
+    function isIsoPath(p) {
+        var low = (p || "").toLowerCase()
+        return low.endsWith(".iso") || low.endsWith(".img")
     }
 
     function isStudioFormat(path) {
@@ -137,6 +164,7 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        reloadCustomServices()
         if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
             root.openStudioFile(appBridge.studio_open_request_path)
         }
@@ -154,6 +182,10 @@ ApplicationWindow {
                 else if (token === "uninstaller") Qt.callLater(function() { appUninstallerDialog.open(); appBridge.scan_unused_apps() })
                 else if (token === "search") Qt.callLater(function() { fileSearchDialog.open() })
                 else if (token === "preferences") Qt.callLater(function() { preferencesDialog.open() })
+                else if (token === "drives") Qt.callLater(function() { drivesManagerDialog.open() })
+                else if (token === "themes") Qt.callLater(function() { themeEditorDialog.open() })
+                else if (token === "services") Qt.callLater(function() { downloadServicesDialog.open() })
+                else if (token === "toolbars") Qt.callLater(function() { toolbarConfigDialog.open() })
             }
         }
     }
@@ -162,6 +194,13 @@ ApplicationWindow {
         id: themeHelper
         themeMode: appBridge.theme_mode
         systemDetected: appBridge.system_theme_detected
+        customThemeEnabled: appBridge.custom_theme_enabled
+        customBgColor: appBridge.custom_bg_color
+        customSurfaceColor: appBridge.custom_surface_color
+        customSidebarColor: appBridge.custom_sidebar_color
+        customAccentColor: appBridge.custom_accent_color
+        customTextColor: appBridge.custom_text_color
+        customFolderColor: appBridge.custom_folder_color
     }
 
     Settings {
@@ -183,6 +222,9 @@ ApplicationWindow {
             if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
                 root.openStudioFile(appBridge.studio_open_request_path)
             }
+        }
+        function onTools_changed() {
+            root.reloadCustomServices()
         }
     }
 
@@ -249,6 +291,22 @@ ApplicationWindow {
         Menu {
             title: qsTr("&Edit")
             Action {
+                text: qsTr("Select &All")
+                shortcut: StandardKey.SelectAll
+                onTriggered: fileView.selectAllVisible()
+            }
+            MenuItem {
+                text: qsTr("&Invert Selection")
+                onTriggered: fileView.invertSelectionVisible()
+            }
+            MenuItem {
+                text: qsTr("Show Multi-Select &Checkboxes")
+                checkable: true
+                checked: appBridge.show_checkboxes
+                onToggled: appBridge.set_preferences_json(JSON.stringify({ show_checkboxes: checked }))
+            }
+            MenuSeparator {}
+            Action {
                 text: qsTr("Cu&t")
                 shortcut: StandardKey.Cut
                 enabled: root.selectedFiles.length > 0
@@ -271,6 +329,11 @@ ApplicationWindow {
                 enabled: root.selectedFiles.length > 0
                 onTriggered: batchRenameDialog.open()
             }
+            MenuItem {
+                text: qsTr("Compress Selected (.&zip)")
+                enabled: root.selectedFiles.length > 0
+                onTriggered: appBridge.compress_items(root.selectedFiles.join("\n"), "")
+            }
             MenuSeparator {}
             Action {
                 text: qsTr("&Filter Current Folder")
@@ -284,7 +347,7 @@ ApplicationWindow {
             }
             MenuSeparator {}
             Action {
-                text: qsTr("&Preferences...")
+                text: qsTr("&Preferences / Configure...")
                 shortcut: "Ctrl+,"
                 onTriggered: preferencesDialog.open()
             }
@@ -303,6 +366,12 @@ ApplicationWindow {
                 checkable: true
                 checked: appBridge.show_hidden
                 onToggled: appBridge.set_show_hidden(checked)
+            }
+            MenuItem {
+                text: qsTr("Expand Command &Ribbon Panel")
+                checkable: true
+                checked: appBridge.toolbar_expanded
+                onToggled: appBridge.set_preferences_json(JSON.stringify({ toolbar_expanded: checked }))
             }
             MenuSeparator {}
             Menu {
@@ -346,6 +415,15 @@ ApplicationWindow {
                 shortcut: "Ctrl+Shift+P"
                 onTriggered: root.sharingPanelVisible = !root.sharingPanelVisible
             }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Theme & Folder Color &Editor...")
+                onTriggered: themeEditorDialog.open()
+            }
+            MenuItem {
+                text: qsTr("Configure &Toolbars & Profiles...")
+                onTriggered: toolbarConfigDialog.open()
+            }
         }
 
         Menu {
@@ -360,6 +438,11 @@ ApplicationWindow {
 
         Menu {
             title: qsTr("&Tools")
+            MenuItem { text: qsTr("&Drives, USB/SD & NTFS Recovery Manager..."); onTriggered: drivesManagerDialog.open() }
+            MenuItem { text: qsTr("&Download Services, KDE Plugins & Themes..."); onTriggered: downloadServicesDialog.open() }
+            MenuItem { text: qsTr("Theme & Folder Color &Editor..."); onTriggered: themeEditorDialog.open() }
+            MenuItem { text: qsTr("Configure &Toolbars & Profiles..."); onTriggered: toolbarConfigDialog.open() }
+            MenuSeparator {}
             MenuItem { text: qsTr("Recursive &File Search..."); onTriggered: fileSearchDialog.open() }
             MenuItem { text: qsTr("&Cache & Temp Cleaner..."); onTriggered: cacheCleanerDialog.open() }
             MenuItem { text: qsTr("&Large Files Scanner..."); onTriggered: largeFilesDialog.open() }
@@ -378,7 +461,7 @@ ApplicationWindow {
                 onTriggered: root.terminalVisible = !root.terminalVisible
             }
             Action { text: qsTr("Open External Terminal"); shortcut: "F4"; onTriggered: appBridge.open_terminal(appBridge.current_path) }
-            MenuItem { text: qsTr("&Storage & SD Card Health..."); onTriggered: { appBridge.refresh_devices(); sdHealthDialog.open() } }
+            MenuItem { text: qsTr("Run Auto Drive &Error Diagnostic Script..."); onTriggered: { drivesManagerDialog.open(); drivesManagerDialog.logOutput = appBridge.run_drive_error_script("", "diagnose") } }
         }
 
         Menu {
@@ -403,15 +486,16 @@ ApplicationWindow {
 
             Sidebar {
                 id: sidebar
-                Layout.preferredWidth: root.sidebarCollapsed ? 0 : 225
-                Layout.minimumWidth: root.sidebarCollapsed ? 0 : 180
-                Layout.maximumWidth: root.sidebarCollapsed ? 0 : 290
+                Layout.preferredWidth: root.sidebarCollapsed ? 0 : 235
+                Layout.minimumWidth: root.sidebarCollapsed ? 0 : 185
+                Layout.maximumWidth: root.sidebarCollapsed ? 0 : 300
                 Layout.fillHeight: true
                 visible: !root.sidebarCollapsed
                 currentPath: appBridge.current_path
                 theme: themeHelper
                 onPathClicked: function(path) { root.navigateTo(path) }
                 onSharingRequested: root.shareSelected()
+                onManageDrivesRequested: drivesManagerDialog.open()
             }
 
             ColumnLayout {
@@ -517,7 +601,7 @@ ApplicationWindow {
                             icon.source: "qrc:/icons/settings.svg"
                             onClicked: preferencesDialog.open()
                             ToolTip.visible: hovered
-                            ToolTip.text: qsTr("Preferences")
+                            ToolTip.text: qsTr("Configure KaaL File Explorer")
                         }
                     }
 
@@ -530,7 +614,7 @@ ApplicationWindow {
                     }
                 }
 
-                // Exclusive Configurable Feature Suite Toolbar
+                // Expandable Windows-Explorer-Style Ribbon & Customizable Profile Toolbar
                 ExclusiveToolbar {
                     id: exclusiveToolbar
                     Layout.fillWidth: true
@@ -540,6 +624,10 @@ ApplicationWindow {
                     splitViewActive: root.splitViewEnabled
                     inspectorActive: root.inspectorVisible
                     terminalActive: root.terminalVisible
+                    currentViewMode: root.viewMode
+                    currentIconSize: appBridge.icon_size
+                    showCheckboxes: appBridge.show_checkboxes
+                    selectedCount: root.selectedFiles.length
 
                     onSearchClicked: fileSearchDialog.open()
                     onCacheCleanerClicked: cacheCleanerDialog.open()
@@ -553,6 +641,34 @@ ApplicationWindow {
                     onInspectorClicked: root.inspectorVisible = !root.inspectorVisible
                     onTerminalClicked: root.terminalVisible = !root.terminalVisible
                     onPreferencesClicked: preferencesDialog.open()
+
+                    onNewFolderClicked: newFolderDialog.open()
+                    onNewFileClicked: newFileDialog.open()
+                    onCutClicked: appBridge.set_clipboard(root.selectedFiles.join("\n"), "cut")
+                    onCopyClicked: appBridge.set_clipboard(root.selectedFiles.join("\n"), "copy")
+                    onPasteClicked: appBridge.paste_clipboard()
+                    onBatchRenameClicked: batchRenameDialog.open()
+                    onCompressClicked: appBridge.compress_items(root.selectedFiles.join("\n"), "")
+                    onExtractClicked: {
+                        if (root.selectedFiles.length > 0) appBridge.extract_archive(root.selectedFiles[0])
+                    }
+                    onToggleCheckboxesClicked: appBridge.set_preferences_json(JSON.stringify({ show_checkboxes: !appBridge.show_checkboxes }))
+                    onSelectAllClicked: fileView.selectAllVisible()
+                    onInvertSelectionClicked: fileView.invertSelectionVisible()
+                    onViewModeSelected: function(m) { root.viewMode = m }
+                    onIconSizePresetClicked: function(sz) { appBridge.set_preferences_json(JSON.stringify({ icon_size: sz })) }
+                    onDrivesManagerClicked: drivesManagerDialog.open()
+                    onRunDriveScriptClicked: {
+                        drivesManagerDialog.open()
+                        drivesManagerDialog.logOutput = appBridge.run_drive_error_script("", "diagnose")
+                    }
+                    onMountIsoClicked: {
+                        if (root.selectedFiles.length > 0) appBridge.mount_iso_file(root.selectedFiles[0])
+                    }
+                    onThemeEditorClicked: themeEditorDialog.open()
+                    onDownloadServicesClicked: downloadServicesDialog.open()
+                    onToolbarConfigClicked: toolbarConfigDialog.open()
+                    onShareAirdropClicked: root.shareSelected()
                 }
 
                 // Search Bar
@@ -651,6 +767,11 @@ ApplicationWindow {
                                 viewMode: root.viewMode
                                 iconSize: appBridge.icon_size
                                 singleClickOpen: appBridge.single_click_open
+                                showCheckboxes: appBridge.show_checkboxes
+                                showItemCount: appBridge.card_show_item_count
+                                showTimestamps: appBridge.card_show_timestamps
+                                showType: appBridge.card_show_type
+                                showRating: appBridge.card_show_rating
                                 theme: themeHelper
 
                                 onItemActivated: function(path, isDir) {
@@ -714,6 +835,11 @@ ApplicationWindow {
                                     viewMode: root.viewMode
                                     iconSize: appBridge.icon_size
                                     singleClickOpen: appBridge.single_click_open
+                                    showCheckboxes: appBridge.show_checkboxes
+                                    showItemCount: appBridge.card_show_item_count
+                                    showTimestamps: appBridge.card_show_timestamps
+                                    showType: appBridge.card_show_type
+                                    showRating: appBridge.card_show_rating
                                     theme: themeHelper
 
                                     onItemActivated: function(path, isDir) {
@@ -765,7 +891,7 @@ ApplicationWindow {
                     InspectorPanel {
                         id: inspectorPanel
                         visible: root.inspectorVisible
-                        Layout.preferredWidth: root.inspectorVisible ? 270 : 0
+                        Layout.preferredWidth: root.inspectorVisible ? 275 : 0
                         Layout.fillHeight: true
                         theme: themeHelper
                         itemPath: fileView.focusedPath
@@ -774,6 +900,10 @@ ApplicationWindow {
                         itemIcon: fileView.focusedIcon
                         itemSizeText: fileView.focusedSizeText
                         itemModifiedText: fileView.focusedModifiedText
+                        itemCreatedText: fileView.focusedCreatedText
+                        itemAccessedText: fileView.focusedAccessedText
+                        itemFileTypeText: fileView.focusedFileTypeText
+                        itemRating: fileView.focusedRating
                         itemPermissions: fileView.focusedPermissions
                         itemMimeType: fileView.focusedMimeType
                         onOpenInStudio: function(p) { root.openStudioFile(p) }
@@ -783,7 +913,7 @@ ApplicationWindow {
             }
         }
 
-        // Status Bar with Dolphin Zoom Slider
+        // Status Bar with Folder Icon Resizer Slider (24..160px)
         StatusBar {
             Layout.fillWidth: true
             theme: themeHelper
@@ -801,7 +931,7 @@ ApplicationWindow {
         }
     }
 
-    // Context Menu
+    // Dynamic Context Menu (Built-in + KDE Service Menus + Ratings + Folder Colors)
     Menu {
         id: contextMenu
 
@@ -818,6 +948,10 @@ ApplicationWindow {
             text: qsTr("Open in New Tab")
             visible: root.contextTargetIsDir
             onTriggered: root.addTab(root.contextTargetPath)
+        }
+        MenuItem {
+            text: qsTr("Run in External Terminal Here")
+            onTriggered: appBridge.open_terminal(root.contextTargetIsDir ? root.contextTargetPath : appBridge.current_path)
         }
         MenuSeparator {}
         MenuItem {
@@ -846,6 +980,59 @@ ApplicationWindow {
         MenuItem {
             text: qsTr("Duplicate")
             onTriggered: appBridge.duplicate_item(root.contextTargetPath)
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("'Compress' Selected to .zip")
+            onTriggered: appBridge.compress_items(root.selectedFiles.join("\n"), "")
+        }
+        MenuItem {
+            visible: root.isArchivePath(root.contextTargetPath)
+            text: qsTr("'Extract' Archive Here")
+            onTriggered: appBridge.extract_archive(root.contextTargetPath)
+        }
+        MenuItem {
+            visible: root.isIsoPath(root.contextTargetPath)
+            text: qsTr("Mount ISO Image (udisksctl)")
+            onTriggered: appBridge.mount_iso_file(root.contextTargetPath)
+        }
+        Menu {
+            title: qsTr("Assign 5-Star Rating")
+            MenuItem { text: qsTr("Clear Rating (☆☆☆☆☆)"); onTriggered: appBridge.set_item_rating(root.contextTargetPath, 0) }
+            MenuItem { text: "★☆☆☆☆ (1)"; onTriggered: appBridge.set_item_rating(root.contextTargetPath, 1) }
+            MenuItem { text: "★★☆☆☆ (2)"; onTriggered: appBridge.set_item_rating(root.contextTargetPath, 2) }
+            MenuItem { text: "★★★☆☆ (3)"; onTriggered: appBridge.set_item_rating(root.contextTargetPath, 3) }
+            MenuItem { text: "★★★★☆ (4)"; onTriggered: appBridge.set_item_rating(root.contextTargetPath, 4) }
+            MenuItem { text: "★★★★★ (5)"; onTriggered: appBridge.set_item_rating(root.contextTargetPath, 5) }
+        }
+        Menu {
+            title: qsTr("Set Folder Color & Icon")
+            visible: root.contextTargetIsDir
+            MenuItem { text: qsTr("Reset Default"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "", "") }
+            MenuItem { text: qsTr("Garuda Teal (#0e8a7d)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#0e8a7d", "") }
+            MenuItem { text: qsTr("Cyan (#38bdf8)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#38bdf8", "") }
+            MenuItem { text: qsTr("Green (#10b981)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#10b981", "") }
+            MenuItem { text: qsTr("Amber (#f59e0b)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#f59e0b", "") }
+            MenuItem { text: qsTr("Orange (#f97316)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#f97316", "") }
+            MenuItem { text: qsTr("Red (#ef4444)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#ef4444", "") }
+            MenuItem { text: qsTr("Violet (#a855f7)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#a855f7", "") }
+            MenuItem { text: qsTr("Pink (#ec4899)"); onTriggered: appBridge.set_folder_style(root.contextTargetPath, "#ec4899", "") }
+        }
+        Menu {
+            title: qsTr("KDE Service Menus")
+            visible: root.customServiceActions.length > 0
+            Repeater {
+                model: root.customServiceActions
+                MenuItem {
+                    text: modelData.name
+                    onTriggered: appBridge.run_service_action(modelData.exec_cmd, root.selectedFiles.join("\n"))
+                }
+            }
+            MenuSeparator {}
+            MenuItem {
+                text: qsTr("Download Services & Plugins...")
+                onTriggered: downloadServicesDialog.open()
+            }
         }
         MenuSeparator {}
         MenuItem {
@@ -878,7 +1065,7 @@ ApplicationWindow {
         }
     }
 
-    // Lazy-loaded All-in-One Studio Window (avoids loading QtMultimedia/FFmpeg/QtQuick.Pdf until invoked)
+    // Lazy-loaded All-in-One Studio Window
     Loader {
         id: studioLoader
         active: false
@@ -901,6 +1088,33 @@ ApplicationWindow {
     PreferencesDialog {
         id: preferencesDialog
         theme: themeHelper
+        onOpenThemeEditorRequested: themeEditorDialog.open()
+        onOpenDownloadServicesRequested: downloadServicesDialog.open()
+        onOpenShortcutsRequested: shortcutsDialog.open()
+        onOpenToolbarConfigRequested: toolbarConfigDialog.open()
+        onOpenDrivesManagerRequested: drivesManagerDialog.open()
+    }
+
+    DrivesManagerDialog {
+        id: drivesManagerDialog
+        theme: themeHelper
+        onNavigateToPath: function(path) { root.navigateTo(path) }
+    }
+
+    ToolbarConfigDialog {
+        id: toolbarConfigDialog
+        theme: themeHelper
+    }
+
+    DownloadServicesDialog {
+        id: downloadServicesDialog
+        theme: themeHelper
+    }
+
+    ThemeEditorDialog {
+        id: themeEditorDialog
+        theme: themeHelper
+        onOpenDownloadStoreRequested: downloadServicesDialog.open()
     }
 
     CacheCleanerDialog {
@@ -988,47 +1202,6 @@ ApplicationWindow {
     }
 
     Dialog {
-        id: sdHealthDialog
-        title: qsTr("Storage & SD Card Health")
-        modal: true
-        anchors.centerIn: parent
-        standardButtons: Dialog.Close
-
-        ColumnLayout {
-            width: 440
-            spacing: 8
-            ListView {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 240
-                clip: true
-                model: devicesModel
-                spacing: 6
-                delegate: Rectangle {
-                    width: ListView.view.width
-                    height: 54
-                    radius: 6
-                    color: themeHelper.sidebarColor
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 8
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Label { text: model.mountPoint + " (" + model.fileSystem + ")"; font.bold: true }
-                            Label { text: model.devicePath + " — " + model.spaceText; font.pixelSize: 11; color: themeHelper.textSecondaryColor }
-                        }
-                        Label {
-                            text: model.isSdCard ? ("SD: " + model.healthStatus) : model.healthStatus
-                            font.pixelSize: 11
-                            font.bold: true
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Dialog {
         id: shortcutsDialog
         title: qsTr("Keyboard Shortcuts")
         modal: true
@@ -1036,7 +1209,7 @@ ApplicationWindow {
         standardButtons: Dialog.Close
 
         Label {
-            text: "Ctrl+L  Focus Location Bar\nCtrl+F  Filter Current Folder\nCtrl+Shift+F  Recursive File & Content Search\nCtrl+H  Toggle Hidden Files\nF3  Dolphin Split View (Dual Pane)\nF11  Inspector / Checksum Panel\nShift+F4  Embedded Terminal Drawer\nF4  External Terminal Here\nCtrl+B  Toggle Sidebar\nCtrl+T  New Tab\nCtrl+Shift+N  New Folder\nCtrl+Shift+P  Toggle LAN Sharing\nCtrl+,  Preferences"
+            text: "Ctrl+L  Focus Location Bar\nCtrl+A  Select All Files & Folders\nCtrl+F  Filter Current Folder\nCtrl+Shift+F  Recursive File & Content Search\nCtrl+H  Toggle Hidden Files\nF3  Dolphin Split View (Dual Pane)\nF11  Inspector / Checksum Panel\nShift+F4  Embedded Terminal Drawer\nF4  External Terminal Here\nCtrl+B  Toggle Sidebar\nCtrl+T  New Tab\nCtrl+Shift+N  New Folder\nCtrl+Shift+P  Toggle LAN Sharing\nCtrl+,  Configure KaaL File Explorer"
             font.pixelSize: 12
         }
     }
@@ -1050,8 +1223,10 @@ ApplicationWindow {
 
         ColumnLayout {
             spacing: 8
-            Label { text: qsTr("KaaL File Explorer v0.1.0"); font.bold: true; font.pixelSize: 15 }
-            Label { text: qsTr("Universal Cross-Platform File Explorer with LAN Airdrop,\nDolphin Split/Inspector/Terminal Tools, Cache & App Cleaners,\nand All-in-One Docs/PDF/EPUB/Krita-Image/Video Studio\nBuilt with Rust + Qt6/QML (Linux Wayland/X11, macOS, Windows)") }
+            Label { text: qsTr("KaaL File Explorer v") + appBridge.app_version; font.bold: true; font.pixelSize: 15 }
+            Label {
+                text: qsTr("Universal Cross-Platform File Explorer & Utility Suite\n• HDD / NVMe / USB / SD Mount, Unmount, Eject & NTFS Auto-Recovery\n• Multi-Select Checkboxes, 5-Star Ratings, Item Counts & Created/Modified/Edited Details\n• KDE Color Schemes (.colors), Live Folder Color & Theme Editor\n• Windows Explorer Command Ribbon Expander, Dual-Pane Toolbar Builder & Profiles\n• KDE Service Menus & Plugins Store, Encrypted LAN Airdrop & All-in-One Studio")
+            }
         }
     }
 }

@@ -1,16 +1,34 @@
 # KaaL File Explorer
 
-[![Release v0.1.1](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?include_prereleases&style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1)
+[![Release v2.0.0](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?include_prereleases&style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/ci.yml)
 [![Release Builds](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/release.yml?style=flat-square&label=Release%20Builds)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/release.yml)
 [![Platforms](https://img.shields.io/badge/platform-Linux%20Wayland%20%7C%20Windows%20%7C%20macOS-818cf8?style=flat-square)](#prebuilt-downloads--package-registries)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-34d399?style=flat-square)](LICENSE)
 
-**Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, KDE Dolphin productivity panels, encrypted LAN Airdrop sharing, system-adaptive theming/icons, and zero-permission local system tools for **Linux, macOS, and Windows**.
+**Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, KDE Dolphin productivity panels, Windows Explorer-style expandable ribbon & checkboxes, NTFS/USB/SD mount & recovery manager, KDE theme/service-menu integration, encrypted LAN Airdrop sharing, and zero-permission local system tools for **Linux, macOS, and Windows**.
 
-> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v0.1.1`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
+> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v2.0.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
 
 ![KaaL File Explorer Launcher Icon](data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg)
+
+---
+
+## What's New in v2.0.0
+
+- **HDD / SSD / USB / SD Card Detection, Mount/Unmount & NTFS Auto-Recovery**:
+  - Detects both **mounted and unmounted** partitions (`lsblk` + `sysinfo`) with Drive Kind tags (`NVMe`, `SATA`, `USB`, `SD`), read-only flags, SMART health hints, and one-click **Mount / Unmount / Safe Eject** from both the Sidebar and the dedicated **Drives & NTFS Manager (`--panel drives`)**.
+  - Automatic **NTFS Dirty-Bit / Windows Hibernation recovery** (`ntfs-3g` / `ntfs3` / `pkexec ntfsfix -d`) plus an embedded & standalone **Auto Drive Detection Error & Recovery Script** ([`scripts/drive-health-recover.sh`](scripts/drive-health-recover.sh)).
+- **Windows Explorer-Style Expandable Ribbon Toolbar & Multi-Toolbar Installer**:
+  - Collapsible multi-tab command ribbon (**Home & Select**, **View & Icon Size**, **Drives & NTFS**, **Themes & Plugins**, **Suite & Tools**) paired with live **Folder Icon Resizing (`24px–160px`)** and quick size presets.
+  - Dolphin-style two-pane **Configure Toolbars** builder (**Available actions ↔ Current actions**, filter bars, reorder, custom icon & custom label) plus **Toolbar Profile Manager / Multi-Toolbar Installer** (save, switch, import/export, or install curated toolbar bundles).
+- **Rich Folder Cards, Item Counts, Timestamps, Ratings & Multi-Select Checkboxes**:
+  - Windows Explorer-style **multi-select checkboxes** on hover/selection, **Select All (`Ctrl+A`)**, **Invert Selection**, and `Shift`/`Ctrl` range selection.
+  - Folder cards display **item count (`N items`)**, **inline folder preview thumbnails**, **Created / Modified / Edited timestamps**, friendly **File Type** labels, interactive **5-star ratings (`0–5 ★`)**, and persistent **custom folder colors** (`.directory` + cross-OS JSON store).
+- **KDE Themes, Live Folder Color & Theme Editor, Multiple Config Tabs & Download Services**:
+  - Built-in **Theme & Folder Color Editor** (`--panel theme`) supporting live custom hex palettes, folder color swatches, KDE `.colors` scheme parsing, and 6 curated presets (**Garuda Teal**, **KDE Breeze Dark**, **Catppuccin Mocha**, **Nord Frost**, **Win11 Mica Dark**, **Fluent Light**).
+  - Expanded **Preferences (`Ctrl+,`)** with **Interface**, **View & Cards**, **Context Menu / Services**, and **Trash & Safety** tabs — scanning real `kf6/kfileitemaction` & KIO Service Menus alongside built-in Compress/Extract, ISO Mount, and LAN Share actions.
+  - **Download Services & KDE Plugins Manager** (`--panel services`) querying KDE Store (OCS `api.kde-look.org`) and curated plugin bundles for one-click service-menu, theme, and toolbar installation.
 
 ---
 
@@ -48,7 +66,7 @@
 | Unused App Uninstaller (Cross-OS) | Preferences & Exclusive Toolbar Configurator |
 |---|---|
 | ![Unused App Uninstaller](docs/screenshots/app-uninstaller.png) | ![Preferences Pane](docs/screenshots/preferences.png) |
-| *Detects orphaned packages (`pacman -Qdtq`), unused Flatpaks, Debian orphans, `.desktop` apps, macOS `.app`, & Windows `winget` entries with confirmation.* | *Configure Theme (`System`/`Light`/`Dark`/`High Contrast`), Icon Pack (`System Native` vs `KaaL Gradient`), Exclusive Toolbar buttons, and scanner defaults.* |
+| *Detects orphaned packages (`pacman -Qdtq`), unused Flatpaks, Debian orphans, `.desktop` apps, macOS `.app`, & Windows `winget` entries with confirmation.* | *Configure Theme (`System`/`Light`/`Dark`/`High Contrast`), KDE `.colors`, Icon Pack (`System Native` vs `KaaL Gradient`), View Cards, Context Services, and Toolbars.* |
 
 ### All-in-One Studio (`xlsx`/`docx`/`pptx`/`epub`/`pdf`/`md`/Krita Image/Video)
 
@@ -78,26 +96,25 @@
 
 ### 1. Native Wayland & Cross-Platform Explorer
 - **Wayland First-Class Fix**: Automatically selects Qt's Wayland shell decorations cleanly on Wayland (`useNativeDecorations`) instead of `FramelessWindowHint`, eliminating invisible/ghost-window hangs on KDE Plasma / Hyprland / GNOME Wayland. Falls back smoothly to X11, macOS, and Windows.
-- **Adaptive Squircle App Launcher Icon**: New SVG & multi-DPI PNG icon family (`kaaal-file-explorer.svg`, `kaaal-file-explorer-symbolic.svg`, plus `48x48`, `128x128`, `256x256`) stored in `data/icons/hicolor/`.
-- **System Theme & Icon Pack Adaptation**: Automatically reads KDE (`kdeglobals`), GTK (`gsettings` / `settings.ini`), Portal `color-scheme`, macOS `AppleInterfaceStyle`, and Windows `AppsUseLightTheme`, plus resolves system icon packs via `IconResolver` or KaaL's built-in gradient SVG set.
+- **Adaptive Squircle App Launcher Icon**: SVG & multi-DPI PNG icon family (`kaaal-file-explorer.svg`, `kaaal-file-explorer-symbolic.svg`, plus `48x48`, `128x128`, `256x256`) stored in `data/icons/hicolor/`.
+- **System Theme, KDE `.colors` & Custom Theme Editor**: Reads KDE (`kdeglobals` & `color-schemes/*.colors`), GTK (`gsettings` / `settings.ini`), Portal `color-scheme`, macOS `AppleInterfaceStyle`, and Windows `AppsUseLightTheme`, plus lets you customize hex colors and folder tint swatches live.
 
-### 2. Exclusive Suite Toolbar & Preferences Pane
-- Toggle the top **Exclusive Toolbar** on or off and customize every button individually inside **Preferences (`Ctrl+,`)**:
-  - **Search** (`Ctrl+Shift+F`) — Recursive filename & content search
-  - **Cache Cleaner** — Scan, inspect paths & sizes, check/uncheck targets, confirm deletion
-  - **Large Files** — Threshold-based scanner (MB), descending sort, Reveal / Move to Trash
-  - **App Uninstaller** — Cross-OS orphaned & unused app detector with mandatory confirmation
-  - **All-in-One Studio** — Launch built-in Document / Spreadsheet / Presentation / E-Book / PDF / Image / Video workspace
-  - **Split View (`F3`)**, **Terminal (`Shift+F4`)**, and **Inspector (`F11`)**
+### 2. Drives Manager, NTFS Auto-Access & Recovery Script
+- **Full Hardware & Partition Discovery**: Scans mounted and unmounted HDDs, NVMe SSDs, USB flash drives, and SD/MMC cards (`lsblk -J` + `sysinfo::Disks`).
+- **One-Click Mount / Unmount / Safe Eject**: Uses `udisksctl` / `gio` on Linux, `diskutil` on macOS, and PowerShell/Win32 volume APIs on Windows.
+- **NTFS & Dirty Volume Auto-Recovery**: Detects Windows hibernation / dirty-bit read-only NTFS mounts and runs **Fix NTFS & Mount** (`pkexec ntfsfix -d` + `udisksctl mount`) or executes the built-in **Auto Drive Error Script** ([`scripts/drive-health-recover.sh`](scripts/drive-health-recover.sh)).
 
-### 3. Dolphin-Inspired Productivity Features
-- **Dual-Pane Split View (`F3`)**: Independent secondary browser pane synced with quick transfer and navigation.
-- **Information & Checksum Inspector (`F11`)**: Live thumbnail preview, MIME details, permissions, and one-click MD5 / SHA-256 computation.
-- **Embedded Terminal Drawer (`Shift+F4`)**: Built-in command runner anchored to the active folder (`F4` opens external terminal such as Konsole, Kitty, Ghostty, Alacritty, GNOME Terminal, macOS Terminal, or Windows Terminal).
-- **Status Bar Zoom Slider**: Smoothly scales grid icon sizes from `24px` to `128px`.
-- **Sort & Organization**: Sort by Name, Size, Modified Date, or Type (Ascending/Descending, Folders First) plus **Batch Rename** with pattern find/replace and auto-numbering.
+### 3. Expandable Command Ribbon, Multi-Toolbar Builder & Customization
+- **Windows Explorer-Style Command Ribbon**: Expand or collapse a 5-tab command strip (**Home & Select**, **View & Icon Size**, **Drives & NTFS**, **Themes & Plugins**, **Suite & Tools**) with instant presets (`24px`, `48px`, `72px`, `96px`, `128px`) and a live `24px–160px` folder icon resizer.
+- **Dolphin-Style Dual-Pane Toolbar Builder**: Add, remove, reorder, filter, and customize action icons/labels across toolbar profiles, plus install/export/import multi-toolbar presets.
+- **Configurable Exclusive Suite Actions**: Toggle Search (`Ctrl+Shift+F`), Cache Cleaner, Large Files, App Uninstaller, All-in-One Studio, Drives & NTFS Manager, Theme Editor, Toolbar Builder, Download Services, Split View (`F3`), Terminal (`Shift+F4`), and Inspector (`F11`).
 
-### 4. All-in-One Viewer & Editor Studio
+### 4. Rich Cards, Checkboxes, 5-Star Ratings & Context Services
+- **Folder Cards**: Optional inline folder preview thumbnails, `N items` counts, Created / Modified / Accessed-Edited timestamps, File Type label, 5-star ratings, and `.directory` / JSON custom folder colors.
+- **Multi-Select Checkboxes**: Hover/selection checkboxes on cards & rows plus `Ctrl+A` Select All, Invert Selection, and `Shift+Click` range selection.
+- **Archives, ISO Mounting & KDE Service Menus**: Native `.zip` compression, `.zip`/`.tar.*`/`.7z` extraction, ISO mounting (`udisksctl loop-setup`), and toggleable KIO / `kf6/kfileitemaction` service menus plus KDE Store OCS package browsing.
+
+### 5. All-in-One Viewer & Editor Studio
 | Format Category | Supported Extensions | Capabilities |
 |---|---|---|
 | **Spreadsheets** | `.xlsx`, `.xls`, `.ods`, `.csv`, `.tsv` | Multi-sheet viewer/editor, add rows/columns, native save (`xlsx`/`ods`/`csv`/`tsv`) |
@@ -109,7 +126,7 @@
 | **Krita-Style Image Editor** | `.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`, `.gif`, `.tiff` | Brush/Eraser/Highlighter canvas strokes layered over original image, Brightness/Contrast/Gaussian Blur sliders, Rotate/Flip, Grayscale/Invert, composited export |
 | **Video Player & Editor** | `.mp4`, `.mkv`, `.webm`, `.avi`, `.mov`, `.m4v` | Playback + transport scrubber, 6-frame storyboard filmstrip, In/Out Trim markers, Rotate 90°, Mute audio toggle, Snapshot PNG, FFmpeg export |
 
-### 5. LAN Airdrop & Hardware Monitoring
+### 6. LAN Airdrop & Hardware Monitoring
 - **LAN File Sharing (`Ctrl+Shift+P`)**: mDNS peer discovery (`_kaal._tcp`), TCP/WebSocket transport, AES-256-GCM encryption, progress bars.
 - **SD Card & Storage Health**: SMART health metrics, wear estimation, temperature, bad block diagnostics.
 
@@ -117,7 +134,7 @@
 
 ## Performance & Resource Footprint
 
-Even though KaaL ships an All-in-One Document/Media Studio and LAN Airdrop engine in a **7.3 MB** stripped release binary, idle overhead stays near zero thanks to native Rust compilation and strict lazy initialization.
+Even though KaaL ships an All-in-One Document/Media Studio, Drives/NTFS Recovery Manager, Theme/Toolbar Builders, and LAN Airdrop engine in a stripped release binary, idle overhead stays near zero thanks to native Rust compilation and strict lazy initialization.
 
 ### Reproducible Hardware Benchmark (Wayland)
 
@@ -139,29 +156,30 @@ Measured live on `Garuda Linux` (`Linux 7.3.6-zen1-2-zen`, `Intel Core i7-10510U
 ### Lazy-Loading Architecture
 
 - **Deferred Studio & Media Pipelines**: [`StudioWindow.qml`](qml/StudioWindow.qml) is wrapped in a QML `Loader` (`active: false` in [`main.qml`](qml/main.qml)) so `QtMultimedia` / FFmpeg codecs, `QtQuick.Pdf`, `image` buffers, and OOXML/ODF/EPUB parsers allocate **zero RAM and zero CPU cycles** until a user opens a file in Studio.
-- **On-Demand Maintenance Scanners**: Cache cleaning (`scan_cache_locations`), recursive 50k+ search, large-file discovery, and orphan package queries execute only when explicitly triggered from the Exclusive Toolbar or `--panel`.
+- **Large-Directory Performance Guardrails**: Folder item counting and inline thumbnail probing automatically throttle cleanly above `250` / `120` directory entries so `50,000+` file folders load instantaneously.
+- **On-Demand Maintenance Scanners**: Cache cleaning (`scan_cache_locations`), recursive 50k+ search, large-file discovery, orphan package queries, and `lsblk` drive diagnostics execute only when explicitly opened.
 - **Zero-Polling Async Networking**: When LAN Airdrop is enabled, mDNS discovery (`mdns-sd`) and the encrypted AES-256-GCM listener block in Tokio `epoll`/`kqueue` sockets (**0.25% idle CPU**); `--no-sharing` skips spawning network listeners altogether.
 
 ---
 
 ## Prebuilt Downloads & Package Registries
 
-Automated multi-OS artifacts are published at [`v0.1.1`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
+Automated multi-OS artifacts are published at [`v2.0.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-| Platform | Artifact | Direct `v0.1.1` Download |
+| Platform | Artifact | Direct `v2.0.0` Download |
 |---|---|---|
-| **Arch Linux / Garuda / Manjaro** | Pacman package (`x86_64`) | [`kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst) |
-| **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-0.1.1-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-x86_64.AppImage) |
-| **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_0.1.1_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer_0.1.1_amd64.deb) |
-| **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-0.1.1-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-linux-x86_64.tar.gz) |
-| **Windows (x86_64)** | Standalone `.zip` (`windeployqt`) | [`kaaal-file-explorer-0.1.1-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-windows-x86_64.zip) |
-| **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-0.1.1-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-macos-arm64.dmg) |
-| **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/SHA256SUMS.txt) |
+| **Arch Linux / Garuda / Manjaro** | Pacman package (`x86_64`) | [`kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst) |
+| **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-2.0.0-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-x86_64.AppImage) |
+| **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_2.0.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer_2.0.0_amd64.deb) |
+| **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-2.0.0-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-linux-x86_64.tar.gz) |
+| **Windows (x86_64)** | Standalone `.zip` (`windeployqt`) | [`kaaal-file-explorer-2.0.0-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-windows-x86_64.zip) |
+| **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-2.0.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-macos-arm64.dmg) |
+| **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/SHA256SUMS.txt) |
 
 - **Arch Linux (`[kaal]` Pacman Repo — Live)**:
   ```bash
   # Direct one-shot install (downloads locally so pacman uses LocalFileSigLevel):
-  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst
 
   # Or subscribe to the [kaal] pacman repository for updates:
   printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
@@ -176,7 +194,7 @@ Automated multi-OS artifacts are published at [`v0.1.1`](https://github.com/Kaal
   scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket
   scoop install kaaal-file-explorer
   ```
-- **Windows (WinGet & Local Manifests)**: Submitted to [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) (`packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.1/`)
+- **Windows (WinGet & Local Manifests)**: Submitted to [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872)
 - **Arch Linux AUR (`packaging/aur/`)**: `kaaal-file-explorer-bin` & `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO` ready
 - **Rust (`crates.io` metadata configured)**:
   ```bash
@@ -206,15 +224,15 @@ INSTALL_PREFIX="$HOME/.local" ./installer.sh --skip-deps install
 
 - **Arch / Shani OS / Manjaro**:
   ```bash
-  sudo pacman -S cmake ninja cargo rust pkg-config qt6-base qt6-declarative qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-webengine ffmpeg poppler librsvg openssl systemd
+  sudo pacman -S cmake ninja cargo rust pkg-config qt6-base qt6-declarative qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-webengine ffmpeg poppler librsvg openssl systemd ntfs-3g udisks2
   ```
 - **Ubuntu / Debian**:
   ```bash
-  sudo apt install build-essential cmake ninja-build cargo rustc pkg-config qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-svg-dev qt6-pdf-dev ffmpeg poppler-utils librsvg2-bin libssl-dev libudev-dev
+  sudo apt install build-essential cmake ninja-build cargo rustc pkg-config qt6-base-dev qt6-declarative-dev qt6-multimedia-dev qt6-svg-dev qt6-pdf-dev ffmpeg poppler-utils librsvg2-bin libssl-dev libudev-dev ntfs-3g udisks2
   ```
 - **Fedora**:
   ```bash
-  sudo dnf install gcc-c++ cmake ninja-build cargo rust pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel qt6-qtsvg-devel qt6-qtwebengine-devel ffmpeg poppler-utils librsvg2-tools openssl-devel systemd-devel
+  sudo dnf install gcc-c++ cmake ninja-build cargo rust pkg-config qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtmultimedia-devel qt6-qtsvg-devel qt6-qtwebengine-devel ffmpeg poppler-utils librsvg2-tools openssl-devel systemd-devel ntfs-3g udisks2
   ```
 - **macOS (Homebrew)**:
   ```bash
@@ -238,11 +256,19 @@ kaaal-file-explorer ~/Pictures/photo.png
 
 # Jump directly into a built-in utility or panel (comma-separated supported)
 kaaal-file-explorer --panel split,inspector,terminal
+kaaal-file-explorer --panel drives      # Drives, USB/SD & NTFS Recovery Manager
+kaaal-file-explorer --panel theme       # Theme & Folder Color Editor
+kaaal-file-explorer --panel toolbars    # Toolbar Builder & Profile Installer
+kaaal-file-explorer --panel services    # Download Services & KDE Plugins Store
 kaaal-file-explorer --panel cache
 kaaal-file-explorer --panel large
 kaaal-file-explorer --panel uninstaller
 kaaal-file-explorer --panel search
 kaaal-file-explorer --panel preferences
+
+# Run standalone Drive / USB / SD / NTFS health & recovery script
+./scripts/drive-health-recover.sh diagnose
+./scripts/drive-health-recover.sh fix-ntfs /dev/nvme0n1p3
 
 # Additional flags
 kaaal-file-explorer --no-sharing --debug
@@ -268,12 +294,23 @@ start_path = "~"
 show_hidden_files = false
 single_click_open = false
 confirm_delete = true
+show_checkboxes = true
+auto_mount_removable = true
 
 [appearance]
 theme = "system"         # system | light | dark | high-contrast
 icon_pack = "system"     # system | kaal-gradient
-icon_size = 48
+icon_size = 72           # 24..160
 show_preview = true
+card_show_item_count = true
+card_show_timestamps = true
+card_show_type = true
+card_show_rating = true
+folder_thumbnails = true
+toolbar_expanded = true
+active_toolbar_profile = "Default"
+custom_theme_enabled = false
+selected_kde_scheme = ""
 
 [toolbar]
 enabled = true
@@ -301,6 +338,7 @@ confirm_app_uninstall = true
 |---|---|
 | `Ctrl+N` | New Window |
 | `Ctrl+T` / `Ctrl+W` | New Tab / Close Tab |
+| `Ctrl+A` | Select All Items |
 | `Ctrl+L` | Focus Location Bar |
 | `Ctrl+F` | Filter Current Folder |
 | `Ctrl+Shift+F` | Recursive File & Content Search |
@@ -324,26 +362,34 @@ confirm_app_uninstall = true
 kaaal-file-explorer/
 ├── src/
 │   ├── main.rs            # CLI, Qt6/QML AppBridge, cross-platform platform detection
-│   ├── lib.rs             # Shared AppConfig (theme, icon_pack, toolbar, tools)
+│   ├── lib.rs             # Shared library exports & unit tests
+│   ├── core/              # AppConfig, ToolbarProfile, custom theme & service settings
 │   ├── ffi.rs             # C++ / Rust QML resource & Qt bridge
-│   ├── fs/                # Directory traversal, batch rename, checksums, SD card SMART monitor
+│   ├── fs/
+│   │   ├── mod.rs         # Directory traversal, batch rename, checksums, SD SMART monitor
+│   │   └── drives.rs      # HDD/NVMe/USB/SD partition discovery, mount/unmount, NTFS recovery
 │   ├── network/           # mDNS (_kaal._tcp) LAN discovery
 │   ├── sharing/           # AES-256-GCM encrypted LAN file server & signaling
 │   ├── tools/             # Cache cleaner, large files scanner, recursive search, cross-OS uninstaller
 │   ├── studio/            # XLSX/ODF/DOCX/PPTX/EPUB/PDF/MD/Image/FFmpeg Video backend
-│   └── utils/             # System theme detection & OS icon resolver
+│   └── utils/
+│       ├── mod.rs         # System theme detection, OS icon resolver, ZIP/archive helpers
+│       ├── kde_store.rs   # KDE .colors parser, Service Menu scanner, OCS store & toolbar bundles
+│       └── metadata.rs    # 5-star ratings & custom folder colors (.directory + JSON store)
 ├── qml/
 │   ├── main.qml           # Wayland-adaptive window, menus, tabs, split view, dialogs
-│   ├── ExclusiveToolbar.qml
+│   ├── ExclusiveToolbar.qml     # Expandable Windows-style Command Ribbon + Icon Size controls
+│   ├── FileItemDelegate.qml     # Checkboxes, item counts, preview grid, 3 timestamps, 5-star rating
+│   ├── DrivesManagerDialog.qml  # HDD/USB/SD Mount, Unmount, Eject, NTFS Recovery & log console
+│   ├── ThemeEditorDialog.qml    # KDE .colors, built-in presets, custom hex & folder color editor
+│   ├── ToolbarConfigDialog.qml  # Dolphin dual-pane Action Builder & Multi-Toolbar Profile installer
+│   ├── DownloadServicesDialog.qml # KDE Store OCS plugins, themes & curated bundle installer
+│   ├── PreferencesDialog.qml    # Interface, View & Cards, Context Menu/Services, Trash tabs
 │   ├── StudioWindow.qml   # All-in-One Studio (Spreadsheets, Docs, Slides, EPUB, PDF, Krita, Video)
-│   ├── CacheCleanerDialog.qml
-│   ├── LargeFilesDialog.qml
-│   ├── AppUninstallerDialog.qml
-│   ├── FileSearchDialog.qml
-│   ├── PreferencesDialog.qml
-│   ├── InspectorPanel.qml
-│   ├── TerminalDrawer.qml
 │   └── ...
+├── scripts/
+│   ├── drive-health-recover.sh  # Auto Drive Detection, USB/SD & NTFS diagnostic/recovery script
+│   └── benchmark.sh             # Cross-explorer cold load / 50k files / idle footprint benchmark
 ├── data/icons/hicolor/    # Adaptive squircle SVG + symbolic + PNG icons (48, 128, 256)
 ├── docs/
 │   ├── screenshots/       # Verified operational Wayland captures (16 screens)
@@ -359,20 +405,20 @@ kaaal-file-explorer/
 
 | Platform | Status | Notes |
 |---|---|---|
-| Arch Linux / Shani OS | ✅ Verified | Native Qt6 Wayland, `pacman` (`Kaal581993/arch-repo`) + Flatpak + `.desktop` uninstaller |
+| Arch Linux / Shani OS | ✅ Verified | Native Qt6 Wayland, `pacman` (`Kaal581993/arch-repo`) + Flatpak + `.desktop` uninstaller + `ntfs-3g`/`udisks2` |
 | Ubuntu / Debian | ✅ Supported | Native Qt6 Wayland/X11, `deborphan` / `apt` / `snap` / `.desktop` |
 | Fedora | ✅ Supported | Native Qt6 Wayland/X11, `dnf` + Flatpak + `.desktop` |
 | openSUSE / NixOS / Alpine | ✅ Supported | Dependency list & install paths integrated |
-| macOS | ✅ Cross-OS Backend | `/Applications` scanner, Finder/open helpers, Cocoa theme detection |
-| Windows | ✅ Cross-OS Backend | `winget` app detection, `AppsUseLightTheme` detection, Windows Terminal |
+| macOS | ✅ Cross-OS Backend | `/Applications` scanner, Finder/open helpers, `diskutil` mount/eject, Cocoa theme detection |
+| Windows | ✅ Cross-OS Backend | `winget` app detection, drive enumeration, `AppsUseLightTheme` detection, Windows Terminal |
 
 ---
 
 ## Verification & Testing
 
-- **Unit Tests**: `cargo test --lib` validates default config serialization, recursive file/content search, large file scanner, `.xlsx` / `.docx` / `.odt` / `.pptx` read-write roundtrips, `image` transformations/rotations, and Markdown HTML rendering.
-- **QML Lint**: All QML components validated cleanly via Qt6 `qmllint`.
-- **Wayland Operational Capture**: All 16 screenshots and `docs/videos/workflow.mp4` were captured live on KDE Plasma Wayland (`WAYLAND_DISPLAY=wayland-1`, Qt 6.12.1).
+- **Unit Tests**: `cargo test --lib` validates default config serialization, KDE presets/service scanner, ZIP roundtrip compress/extract, folder color/rating metadata mapping, recursive file/content search, large file scanner, `.xlsx` / `.docx` / `.odt` / `.pptx` read-write roundtrips, `image` transformations/rotations, and Markdown HTML rendering.
+- **QML Lint**: All QML components validated cleanly via Qt6 `/usr/bin/qmllint qml/*.qml`.
+- **Wayland Operational Capture**: Screenshots and `docs/videos/workflow.mp4` captured live on KDE Plasma Wayland (`WAYLAND_DISPLAY=wayland-1`).
 
 ## License
 

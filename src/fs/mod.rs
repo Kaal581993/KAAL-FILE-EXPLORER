@@ -1,5 +1,7 @@
 //! File system operations and models
 
+pub mod drives;
+
 use anyhow::{Context, Result};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;

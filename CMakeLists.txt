@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(kaaal-file-explorer
-    VERSION 0.1.0
+    VERSION 2.0.0
     LANGUAGES CXX
     DESCRIPTION "Universal Linux File Explorer with LAN Airdrop"
 )
@@ -75,7 +75,7 @@ set_target_properties(kaaal_core PROPERTIES
 # Qt6 QML module
 qt6_add_qml_module(kaaal_qml
     URI KaaL
-    VERSION 1.0
+    VERSION 2.0
     QML_FILES
         qml/main.qml
         qml/FileView.qml
@@ -87,6 +87,25 @@ qt6_add_qml_module(kaaal_qml
         qml/SearchBar.qml
         qml/StatusBar.qml
         qml/SidebarItems.qml
+        qml/PlaceItem.qml
+        qml/DeviceItem.qml
+        qml/NetworkItem.qml
+        qml/TagItem.qml
+        qml/ThemeHelper.qml
+        qml/ExclusiveToolbar.qml
+        qml/PreferencesDialog.qml
+        qml/CacheCleanerDialog.qml
+        qml/LargeFilesDialog.qml
+        qml/AppUninstallerDialog.qml
+        qml/FileSearchDialog.qml
+        qml/StudioWindow.qml
+        qml/InspectorPanel.qml
+        qml/TerminalDrawer.qml
+        qml/BatchRenameDialog.qml
+        qml/DrivesManagerDialog.qml
+        qml/ToolbarConfigDialog.qml
+        qml/DownloadServicesDialog.qml
+        qml/ThemeEditorDialog.qml
     RESOURCES
         qml/icons/app-icon.svg
         qml/icons/application-pdf.svg

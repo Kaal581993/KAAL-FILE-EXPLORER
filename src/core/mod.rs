@@ -17,7 +17,71 @@ pub fn default_exclusive_tools() -> Vec<String> {
         "studio".to_string(),
         "split_view".to_string(),
         "terminal".to_string(),
+        "drives".to_string(),
+        "themes".to_string(),
+        "services".to_string(),
         "preferences".to_string(),
+    ]
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ToolbarProfile {
+    pub name: String,
+    pub tools: Vec<String>,
+    #[serde(default)]
+    pub custom_labels: std::collections::HashMap<String, String>,
+    #[serde(default)]
+    pub custom_icons: std::collections::HashMap<String, String>,
+}
+
+pub fn default_toolbar_profiles() -> Vec<ToolbarProfile> {
+    vec![
+        ToolbarProfile {
+            name: "KaaL Complete Suite".to_string(),
+            tools: default_exclusive_tools(),
+            custom_labels: Default::default(),
+            custom_icons: Default::default(),
+        },
+        ToolbarProfile {
+            name: "Explorer Classic".to_string(),
+            tools: vec![
+                "new_folder".to_string(),
+                "cut".to_string(),
+                "copy".to_string(),
+                "paste".to_string(),
+                "batch_rename".to_string(),
+                "checkboxes".to_string(),
+                "drives".to_string(),
+                "preferences".to_string(),
+            ],
+            custom_labels: Default::default(),
+            custom_icons: Default::default(),
+        },
+        ToolbarProfile {
+            name: "Dolphin Power User".to_string(),
+            tools: vec![
+                "split_view".to_string(),
+                "inspector".to_string(),
+                "terminal".to_string(),
+                "search".to_string(),
+                "services".to_string(),
+                "themes".to_string(),
+                "preferences".to_string(),
+            ],
+            custom_labels: Default::default(),
+            custom_icons: Default::default(),
+        },
+        ToolbarProfile {
+            name: "Minimal Studio".to_string(),
+            tools: vec![
+                "search".to_string(),
+                "studio".to_string(),
+                "themes".to_string(),
+                "preferences".to_string(),
+            ],
+            custom_labels: Default::default(),
+            custom_icons: Default::default(),
+        },
     ]
 }
 
@@ -25,8 +89,16 @@ fn default_icon_pack() -> String {
     "system".to_string()
 }
 
+fn default_toolbar_profile_name() -> String {
+    "KaaL Complete Suite".to_string()
+}
+
 fn default_true() -> bool {
     true
+}
+
+fn default_false() -> bool {
+    false
 }
 
 fn default_large_file_mb() -> u64 {
@@ -35,6 +107,30 @@ fn default_large_file_mb() -> u64 {
 
 fn default_max_search_results() -> usize {
     400
+}
+
+fn default_bg_color() -> String {
+    "#052329".to_string()
+}
+
+fn default_surface_color() -> String {
+    "#072f37".to_string()
+}
+
+fn default_sidebar_color() -> String {
+    "#041c21".to_string()
+}
+
+fn default_accent_color() -> String {
+    "#00d4b8".to_string()
+}
+
+fn default_text_color() -> String {
+    "#d8f5f1".to_string()
+}
+
+fn default_folder_color() -> String {
+    "#0e8a7d".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -55,6 +151,10 @@ pub struct GeneralConfig {
     pub confirm_delete: bool,
     pub trash_enabled: bool,
     pub default_sort: SortConfig,
+    #[serde(default = "default_true")]
+    pub show_checkboxes: bool,
+    #[serde(default = "default_true")]
+    pub auto_mount_removable: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,6 +194,38 @@ pub struct AppearanceConfig {
     pub show_exclusive_toolbar: bool,
     #[serde(default = "default_exclusive_tools")]
     pub exclusive_tools: Vec<String>,
+    #[serde(default = "default_false")]
+    pub toolbar_expanded: bool,
+    #[serde(default = "default_toolbar_profile_name")]
+    pub active_toolbar_profile: String,
+    #[serde(default = "default_toolbar_profiles")]
+    pub toolbar_profiles: Vec<ToolbarProfile>,
+    #[serde(default = "default_true")]
+    pub card_show_item_count: bool,
+    #[serde(default = "default_true")]
+    pub card_show_timestamps: bool,
+    #[serde(default = "default_true")]
+    pub card_show_type: bool,
+    #[serde(default = "default_true")]
+    pub card_show_rating: bool,
+    #[serde(default = "default_true")]
+    pub folder_thumbnails: bool,
+    #[serde(default = "default_false")]
+    pub custom_theme_enabled: bool,
+    #[serde(default)]
+    pub selected_kde_scheme: String,
+    #[serde(default = "default_bg_color")]
+    pub custom_bg_color: String,
+    #[serde(default = "default_surface_color")]
+    pub custom_surface_color: String,
+    #[serde(default = "default_sidebar_color")]
+    pub custom_sidebar_color: String,
+    #[serde(default = "default_accent_color")]
+    pub custom_accent_color: String,
+    #[serde(default = "default_text_color")]
+    pub custom_text_color: String,
+    #[serde(default = "default_folder_color")]
+    pub custom_folder_color: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -136,6 +268,10 @@ pub struct ToolsConfig {
     pub max_search_results: usize,
     #[serde(default)]
     pub include_hidden_in_search: bool,
+    #[serde(default)]
+    pub enabled_services: Vec<String>,
+    #[serde(default)]
+    pub disabled_services: Vec<String>,
 }
 
 impl Default for ToolsConfig {
@@ -144,6 +280,8 @@ impl Default for ToolsConfig {
             large_file_min_mb: default_large_file_mb(),
             max_search_results: default_max_search_results(),
             include_hidden_in_search: false,
+            enabled_services: crate::utils::kde_store::default_enabled_service_ids(),
+            disabled_services: Vec::new(),
         }
     }
 }
@@ -162,6 +300,8 @@ impl Default for AppConfig {
                     order: SortOrder::Ascending,
                     directories_first: true,
                 },
+                show_checkboxes: true,
+                auto_mount_removable: true,
             },
             appearance: AppearanceConfig {
                 theme: Theme::System,
@@ -173,6 +313,22 @@ impl Default for AppConfig {
                 icon_pack: default_icon_pack(),
                 show_exclusive_toolbar: true,
                 exclusive_tools: default_exclusive_tools(),
+                toolbar_expanded: false,
+                active_toolbar_profile: default_toolbar_profile_name(),
+                toolbar_profiles: default_toolbar_profiles(),
+                card_show_item_count: true,
+                card_show_timestamps: true,
+                card_show_type: true,
+                card_show_rating: true,
+                folder_thumbnails: true,
+                custom_theme_enabled: false,
+                selected_kde_scheme: String::new(),
+                custom_bg_color: default_bg_color(),
+                custom_surface_color: default_surface_color(),
+                custom_sidebar_color: default_sidebar_color(),
+                custom_accent_color: default_accent_color(),
+                custom_text_color: default_text_color(),
+                custom_folder_color: default_folder_color(),
             },
             sharing: SharingConfig {
                 enabled: true,

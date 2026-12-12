@@ -54,6 +54,10 @@ qrc!(qml_resources,
         "InspectorPanel.qml",
         "TerminalDrawer.qml",
         "BatchRenameDialog.qml",
+        "DrivesManagerDialog.qml",
+        "ToolbarConfigDialog.qml",
+        "DownloadServicesDialog.qml",
+        "ThemeEditorDialog.qml",
         "icons/app-icon.svg",
         "icons/application-pdf.svg",
         "icons/application-x-executable.svg",
@@ -163,6 +167,13 @@ pub struct FileListItem {
     pub icon: QString,
     pub sizeText: QString,
     pub modifiedText: QString,
+    pub createdText: QString,
+    pub accessedText: QString,
+    pub itemCountText: QString,
+    pub rating: i32,
+    pub folderColor: QString,
+    pub fileTypeText: QString,
+    pub previewImage: QString,
     pub permissions: QString,
 }
 
@@ -170,15 +181,22 @@ pub struct FileListItem {
 #[derive(SimpleListItem, Default, Clone)]
 pub struct DeviceListItem {
     pub name: QString,
+    pub label: QString,
     pub mountPoint: QString,
     pub devicePath: QString,
     pub totalSpace: f64,
     pub availableSpace: f64,
     pub spaceText: QString,
     pub fileSystem: QString,
+    pub driveKind: QString,
     pub isRemovable: bool,
     pub isSdCard: bool,
+    pub isMounted: bool,
+    pub isNtfs: bool,
+    pub readOnly: bool,
+    pub model: QString,
     pub healthStatus: QString,
+    pub diagnosticHint: QString,
 }
 
 #[allow(non_snake_case)]
@@ -267,6 +285,23 @@ struct PreferencesUpdate {
     sort_field: Option<String>,
     sort_order: Option<String>,
     dirs_first: Option<bool>,
+    show_checkboxes: Option<bool>,
+    auto_mount_removable: Option<bool>,
+    card_show_item_count: Option<bool>,
+    card_show_timestamps: Option<bool>,
+    card_show_type: Option<bool>,
+    card_show_rating: Option<bool>,
+    folder_thumbnails: Option<bool>,
+    toolbar_expanded: Option<bool>,
+    active_toolbar_profile: Option<String>,
+    custom_theme_enabled: Option<bool>,
+    selected_kde_scheme: Option<String>,
+    custom_bg_color: Option<String>,
+    custom_surface_color: Option<String>,
+    custom_sidebar_color: Option<String>,
+    custom_accent_color: Option<String>,
+    custom_text_color: Option<String>,
+    custom_folder_color: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -335,6 +370,26 @@ struct AppBridge {
     sort_field: qt_property!(QString; NOTIFY sort_changed),
     sort_order: qt_property!(QString; NOTIFY sort_changed),
     dirs_first: qt_property!(bool; NOTIFY sort_changed),
+
+    // v2.0.0 Explorer Card Metadata, Checkboxes, Ribbon & Theme Editor properties
+    show_checkboxes: qt_property!(bool; NOTIFY appearance_changed),
+    auto_mount_removable: qt_property!(bool; NOTIFY appearance_changed),
+    card_show_item_count: qt_property!(bool; NOTIFY appearance_changed),
+    card_show_timestamps: qt_property!(bool; NOTIFY appearance_changed),
+    card_show_type: qt_property!(bool; NOTIFY appearance_changed),
+    card_show_rating: qt_property!(bool; NOTIFY appearance_changed),
+    folder_thumbnails: qt_property!(bool; NOTIFY appearance_changed),
+    toolbar_expanded: qt_property!(bool; NOTIFY appearance_changed),
+    active_toolbar_profile: qt_property!(QString; NOTIFY appearance_changed),
+    custom_theme_enabled: qt_property!(bool; NOTIFY appearance_changed),
+    selected_kde_scheme: qt_property!(QString; NOTIFY appearance_changed),
+    custom_bg_color: qt_property!(QString; NOTIFY appearance_changed),
+    custom_surface_color: qt_property!(QString; NOTIFY appearance_changed),
+    custom_sidebar_color: qt_property!(QString; NOTIFY appearance_changed),
+    custom_accent_color: qt_property!(QString; NOTIFY appearance_changed),
+    custom_text_color: qt_property!(QString; NOTIFY appearance_changed),
+    custom_folder_color: qt_property!(QString; NOTIFY appearance_changed),
+    app_version: qt_property!(QString; CONST),
 
     // Tool summary counters
     cache_total_text: qt_property!(QString; NOTIFY tools_changed),
@@ -550,7 +605,7 @@ struct AppBridge {
                 self.large_file_min_mb = clamped;
             }
             if let Some(isz) = upd.icon_size {
-                let clamped = isz.clamp(28, 96);
+                let clamped = isz.clamp(24, 160);
                 self.app_config.appearance.icon_size = clamped as u32;
                 self.icon_size = clamped;
             }
@@ -562,6 +617,84 @@ struct AppBridge {
             }
             if let Some(df) = upd.dirs_first {
                 self.dirs_first = df;
+            }
+            if let Some(v) = upd.show_checkboxes {
+                self.app_config.general.show_checkboxes = v;
+                self.show_checkboxes = v;
+            }
+            if let Some(v) = upd.auto_mount_removable {
+                self.app_config.general.auto_mount_removable = v;
+                self.auto_mount_removable = v;
+            }
+            if let Some(v) = upd.card_show_item_count {
+                self.app_config.appearance.card_show_item_count = v;
+                self.card_show_item_count = v;
+            }
+            if let Some(v) = upd.card_show_timestamps {
+                self.app_config.appearance.card_show_timestamps = v;
+                self.card_show_timestamps = v;
+            }
+            if let Some(v) = upd.card_show_type {
+                self.app_config.appearance.card_show_type = v;
+                self.card_show_type = v;
+            }
+            if let Some(v) = upd.card_show_rating {
+                self.app_config.appearance.card_show_rating = v;
+                self.card_show_rating = v;
+            }
+            if let Some(v) = upd.folder_thumbnails {
+                self.app_config.appearance.folder_thumbnails = v;
+                self.folder_thumbnails = v;
+            }
+            if let Some(v) = upd.toolbar_expanded {
+                self.app_config.appearance.toolbar_expanded = v;
+                self.toolbar_expanded = v;
+            }
+            if let Some(v) = upd.active_toolbar_profile {
+                self.app_config.appearance.active_toolbar_profile = v.clone();
+                if let Some(prof) = self
+                    .app_config
+                    .appearance
+                    .toolbar_profiles
+                    .iter()
+                    .find(|p| p.name == v)
+                {
+                    self.app_config.appearance.exclusive_tools = prof.tools.clone();
+                    self.exclusive_tools_csv = prof.tools.join(",").into();
+                }
+                self.active_toolbar_profile = v.into();
+            }
+            if let Some(v) = upd.custom_theme_enabled {
+                self.app_config.appearance.custom_theme_enabled = v;
+                self.custom_theme_enabled = v;
+            }
+            if let Some(v) = upd.selected_kde_scheme {
+                self.app_config.appearance.selected_kde_scheme = v.clone();
+                self.selected_kde_scheme = v.into();
+            }
+            if let Some(v) = upd.custom_bg_color {
+                self.app_config.appearance.custom_bg_color = v.clone();
+                self.custom_bg_color = v.into();
+            }
+            if let Some(v) = upd.custom_surface_color {
+                self.app_config.appearance.custom_surface_color = v.clone();
+                self.custom_surface_color = v.into();
+            }
+            if let Some(v) = upd.custom_sidebar_color {
+                self.app_config.appearance.custom_sidebar_color = v.clone();
+                self.custom_sidebar_color = v.into();
+            }
+            if let Some(v) = upd.custom_accent_color {
+                self.app_config.appearance.custom_accent_color = v.clone();
+                self.custom_accent_color = v.into();
+            }
+            if let Some(v) = upd.custom_text_color {
+                self.app_config.appearance.custom_text_color = v.clone();
+                self.custom_text_color = v.into();
+            }
+            if let Some(v) = upd.custom_folder_color {
+                self.app_config.appearance.custom_folder_color = v.clone();
+                self.custom_folder_color = v.into();
             }
             self.sync_sort_to_config();
             self.persist_config();
@@ -1163,7 +1296,7 @@ struct AppBridge {
             if let (Some(rt), Some(state), Some(devices_model)) =
                 (&self.runtime, &self.app_state, &self.devices_model)
             {
-                let devices = rt.block_on(async {
+                let sd_devices = rt.block_on(async {
                     let st = state.read().await;
                     let fs = st.file_system().read().await;
                     let mon = fs.sd_health_monitor();
@@ -1171,36 +1304,34 @@ struct AppBridge {
                     mon_w.scan_devices().await.unwrap_or_default()
                 });
 
-                let items: Vec<DeviceListItem> = devices
+                let mut health_map = std::collections::HashMap::new();
+                for sd in sd_devices {
+                    if !sd.mount_point.is_empty() {
+                        health_map.insert(sd.mount_point, format!("{:?}", sd.health.overall));
+                    }
+                }
+
+                let partitions = fs::drives::detect_all_drives(&health_map);
+                let items: Vec<DeviceListItem> = partitions
                     .into_iter()
-                    .filter(|d| {
-                        let m = d.mount_point.as_str();
-                        !m.starts_with("/boot")
-                            && !m.starts_with("/snap")
-                            && !m.starts_with("/var")
-                            && !m.starts_with("/tmp")
-                            && m != "/root"
-                            && m != "/srv"
-                    })
-                    .map(|d| {
-                        let used_text = utils::format_size(d.used_space);
-                        let total_text = utils::format_size(d.total_space);
-                        DeviceListItem {
-                            name: if d.name.is_empty() {
-                                d.mount_point.clone().into()
-                            } else {
-                                d.name.into()
-                            },
-                            mountPoint: d.mount_point.into(),
-                            devicePath: d.device_path.into(),
-                            totalSpace: d.total_space as f64,
-                            availableSpace: d.available_space as f64,
-                            spaceText: format!("{} / {}", used_text, total_text).into(),
-                            fileSystem: d.file_system.into(),
-                            isRemovable: d.is_removable,
-                            isSdCard: d.is_sd_card,
-                            healthStatus: format!("{:?}", d.health.overall).into(),
-                        }
+                    .map(|p| DeviceListItem {
+                        name: p.name.into(),
+                        label: p.label.into(),
+                        mountPoint: p.mount_point.into(),
+                        devicePath: p.device_path.into(),
+                        totalSpace: p.size_bytes as f64,
+                        availableSpace: p.available_bytes as f64,
+                        spaceText: p.space_text.into(),
+                        fileSystem: p.fs_type.into(),
+                        driveKind: p.drive_kind.into(),
+                        isRemovable: p.is_removable,
+                        isSdCard: p.is_sd_card,
+                        isMounted: p.is_mounted,
+                        isNtfs: p.is_ntfs,
+                        readOnly: p.read_only,
+                        model: p.model.into(),
+                        healthStatus: p.health_status.into(),
+                        diagnosticHint: p.diagnostic_hint.into(),
                     })
                     .collect();
                 devices_model.borrow_mut().reset_data(items);
@@ -1536,6 +1667,591 @@ struct AppBridge {
         }
     ),
 
+    // =========================================================================
+    // v2.0.0: Drives/NTFS/Script, Ratings, Folder Style, Archives, KDE Themes/Services, Toolbars
+    // =========================================================================
+    get_drives_json: qt_method!(
+        fn get_drives_json(&mut self) -> QString {
+            let health_map = std::collections::HashMap::new();
+            let list = fs::drives::detect_all_drives(&health_map);
+            serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    mount_drive: qt_method!(
+        fn mount_drive(&mut self, device_path: QString, fs_type: QString) -> QString {
+            let dev = device_path.to_string();
+            let fst = fs_type.to_string();
+            let res = fs::drives::mount_partition(&dev, &fst);
+            self.refresh_devices();
+            match res {
+                Ok(msg) => {
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("ERROR: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    unmount_drive: qt_method!(
+        fn unmount_drive(&mut self, device_path: QString, eject_disk: bool) -> QString {
+            let dev = device_path.to_string();
+            let res = fs::drives::unmount_partition(&dev, eject_disk);
+            self.refresh_devices();
+            match res {
+                Ok(msg) => {
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("ERROR: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    fix_ntfs_and_mount: qt_method!(
+        fn fix_ntfs_and_mount(&mut self, device_path: QString) -> QString {
+            let dev = device_path.to_string();
+            let res = fs::drives::fix_ntfs_and_mount(&dev);
+            self.refresh_devices();
+            match res {
+                Ok(msg) => {
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("ERROR: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    diagnose_drive: qt_method!(
+        fn diagnose_drive(&self, device_path: QString) -> QString {
+            fs::drives::run_drive_diagnostics(&device_path.to_string()).into()
+        }
+    ),
+
+    run_drive_error_script: qt_method!(
+        fn run_drive_error_script(&mut self, device_path: QString, action: QString) -> QString {
+            let dev = device_path.to_string();
+            let act = if action.to_string().is_empty() {
+                "diagnose".to_string()
+            } else {
+                action.to_string()
+            };
+            #[cfg(unix)]
+            {
+                let script_src = include_str!("../scripts/drive-health-recover.sh");
+                let mut child_cmd = Command::new("bash");
+                child_cmd
+                    .args(["-s", "--", &dev, &act])
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped());
+                if let Ok(mut child) = child_cmd.spawn() {
+                    if let Some(mut stdin) = child.stdin.take() {
+                        use std::io::Write;
+                        let _ = stdin.write_all(script_src.as_bytes());
+                    }
+                    if let Ok(out) = child.wait_with_output() {
+                        self.refresh_devices();
+                        let combined = format!(
+                            "{}{}",
+                            String::from_utf8_lossy(&out.stdout),
+                            String::from_utf8_lossy(&out.stderr)
+                        );
+                        return combined.into();
+                    }
+                }
+            }
+            fs::drives::run_drive_diagnostics(&dev).into()
+        }
+    ),
+
+    set_item_rating: qt_method!(
+        fn set_item_rating(&mut self, path: QString, rating: i32) -> bool {
+            let p = path.to_string();
+            let clamped = rating.clamp(0, 5);
+            if let Err(e) = self.metadata_store.set_rating(&p, clamped) {
+                self.set_status(&format!("Rating save error: {}", e));
+                return false;
+            }
+            for item in &mut self.all_entries {
+                if item.path.to_string() == p {
+                    item.rating = clamped;
+                }
+            }
+            self.apply_filter();
+            self.set_status(&format!("Set rating to {} star(s)", clamped));
+            true
+        }
+    ),
+
+    set_folder_style: qt_method!(
+        fn set_folder_style(
+            &mut self,
+            path: QString,
+            hex_color: QString,
+            custom_icon: QString,
+        ) -> bool {
+            let p = path.to_string();
+            let color = hex_color.to_string();
+            let icon = custom_icon.to_string();
+            if let Err(e) = self.metadata_store.set_folder_style(&p, &color, &icon) {
+                self.set_status(&format!("Folder style error: {}", e));
+                return false;
+            }
+            let cur = self.current_path.to_string();
+            self.load_directory(&cur);
+            self.set_status("Updated folder color & icon");
+            true
+        }
+    ),
+
+    compress_items: qt_method!(
+        fn compress_items(&mut self, paths_joined: QString, archive_name: QString) -> QString {
+            let sources: Vec<PathBuf> = paths_joined
+                .to_string()
+                .lines()
+                .filter(|s| !s.trim().is_empty())
+                .map(PathBuf::from)
+                .collect();
+            if sources.is_empty() {
+                return QString::from("No files selected");
+            }
+            let base_dir = PathBuf::from(self.current_path.to_string());
+            let mut raw_name = utils::sanitize_filename(&archive_name.to_string());
+            if raw_name.is_empty() {
+                raw_name = sources[0]
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("archive")
+                    .to_string();
+            }
+            if !raw_name.to_lowercase().ends_with(".zip") {
+                raw_name.push_str(".zip");
+            }
+            let Ok(dest) = utils::unique_filename(&base_dir, &raw_name) else {
+                return QString::from("Could not generate archive filename");
+            };
+            match utils::compress_paths_to_zip(&sources, &dest) {
+                Ok(out) => {
+                    let cur = self.current_path.to_string();
+                    self.load_directory(&cur);
+                    let msg = format!("Created archive {}", out.file_name().unwrap_or_default().to_string_lossy());
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Compression failed: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    extract_archive: qt_method!(
+        fn extract_archive(&mut self, path: QString) -> QString {
+            let src = PathBuf::from(path.to_string());
+            let parent = src.parent().unwrap_or_else(|| Path::new("."));
+            let stem = src
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("extracted")
+                .trim_end_matches(".tar");
+            let Ok(dest_dir) = utils::unique_filename(parent, stem) else {
+                return QString::from("Could not resolve extraction folder");
+            };
+            match utils::extract_archive_to_dir(&src, &dest_dir) {
+                Ok(out) => {
+                    let cur = self.current_path.to_string();
+                    self.load_directory(&cur);
+                    let msg = format!("Extracted to {}", out.display());
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Extraction failed: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    mount_iso_file: qt_method!(
+        fn mount_iso_file(&mut self, path: QString) -> QString {
+            let p = path.to_string();
+            #[cfg(target_os = "linux")]
+            {
+                if let Ok(out) = Command::new("udisksctl")
+                    .args(["loop-setup", "-f", &p, "--no-user-interaction"])
+                    .output()
+                {
+                    if out.status.success() {
+                        self.refresh_devices();
+                        let msg = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        self.set_status(&msg);
+                        return msg.into();
+                    }
+                    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                    self.set_status(&err);
+                    return format!("ISO mount error: {}", err).into();
+                }
+            }
+            QString::from("ISO loop mount requires udisksctl on Linux")
+        }
+    ),
+
+    list_kde_themes_json: qt_method!(
+        fn list_kde_themes_json(&self) -> QString {
+            let list = utils::kde_store::scan_kde_color_schemes();
+            serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    apply_kde_theme: qt_method!(
+        fn apply_kde_theme(&mut self, theme_id: QString) -> bool {
+            let id = theme_id.to_string();
+            if id == "system" || id.is_empty() {
+                self.app_config.appearance.custom_theme_enabled = false;
+                self.app_config.appearance.selected_kde_scheme = String::new();
+                self.custom_theme_enabled = false;
+                self.selected_kde_scheme = QString::default();
+                self.persist_config();
+                self.appearance_changed();
+                self.set_status("Restored adaptive system theme");
+                return true;
+            }
+            let list = utils::kde_store::scan_kde_color_schemes();
+            if let Some(preset) = list.into_iter().find(|p| p.id == id) {
+                self.app_config.appearance.custom_theme_enabled = true;
+                self.app_config.appearance.selected_kde_scheme = preset.name.clone();
+                self.app_config.appearance.custom_bg_color = preset.bg_color.clone();
+                self.app_config.appearance.custom_surface_color = preset.surface_color.clone();
+                self.app_config.appearance.custom_sidebar_color = preset.sidebar_color.clone();
+                self.app_config.appearance.custom_accent_color = preset.accent_color.clone();
+                self.app_config.appearance.custom_text_color = preset.text_color.clone();
+                self.app_config.appearance.custom_folder_color = preset.folder_color.clone();
+
+                self.custom_theme_enabled = true;
+                self.selected_kde_scheme = preset.name.clone().into();
+                self.custom_bg_color = preset.bg_color.into();
+                self.custom_surface_color = preset.surface_color.into();
+                self.custom_sidebar_color = preset.sidebar_color.into();
+                self.custom_accent_color = preset.accent_color.into();
+                self.custom_text_color = preset.text_color.into();
+                self.custom_folder_color = preset.folder_color.into();
+
+                self.persist_config();
+                self.appearance_changed();
+                self.set_status(&format!("Applied theme: {}", preset.name));
+                return true;
+            }
+            false
+        }
+    ),
+
+    list_icon_themes_json: qt_method!(
+        fn list_icon_themes_json(&self) -> QString {
+            let list = utils::kde_store::scan_installed_icon_themes();
+            serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    list_services_json: qt_method!(
+        fn list_services_json(&self) -> QString {
+            let list = utils::kde_store::scan_service_menus_and_plugins(
+                &self.app_config.tools.enabled_services,
+                &self.app_config.tools.disabled_services,
+            );
+            serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    set_service_enabled: qt_method!(
+        fn set_service_enabled(&mut self, service_id: QString, enabled: bool) -> bool {
+            let sid = service_id.to_string();
+            self.app_config.tools.enabled_services.retain(|x| x != &sid);
+            self.app_config.tools.disabled_services.retain(|x| x != &sid);
+            if enabled {
+                self.app_config.tools.enabled_services.push(sid);
+            } else {
+                self.app_config.tools.disabled_services.push(sid);
+            }
+            self.persist_config();
+            self.tools_changed();
+            true
+        }
+    ),
+
+    reset_services_defaults: qt_method!(
+        fn reset_services_defaults(&mut self) -> bool {
+            self.app_config.tools.enabled_services =
+                utils::kde_store::default_enabled_service_ids();
+            self.app_config.tools.disabled_services.clear();
+            self.persist_config();
+            self.tools_changed();
+            self.set_status("Reset context menu services to defaults");
+            true
+        }
+    ),
+
+    run_service_action: qt_method!(
+        fn run_service_action(&mut self, exec_cmd: QString, paths_joined: QString) -> QString {
+            let cmd = exec_cmd.to_string();
+            let paths: Vec<String> = paths_joined
+                .to_string()
+                .lines()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| s.to_string())
+                .collect();
+            match cmd.as_str() {
+                "kaal:compress_zip" => self.compress_items(paths_joined, QString::default()),
+                "kaal:extract_archive" => {
+                    if let Some(first) = paths.first() {
+                        self.extract_archive(QString::from(first.as_str()))
+                    } else {
+                        QString::from("Select an archive file first")
+                    }
+                }
+                "kaal:mount_iso" => {
+                    if let Some(first) = paths.first() {
+                        self.mount_iso_file(QString::from(first.as_str()))
+                    } else {
+                        QString::from("Select an .iso/.img file first")
+                    }
+                }
+                "kaal:run_terminal" => {
+                    let target = paths
+                        .first()
+                        .map(PathBuf::from)
+                        .and_then(|p| if p.is_dir() { Some(p) } else { p.parent().map(Path::to_path_buf) })
+                        .unwrap_or_else(|| PathBuf::from(self.current_path.to_string()));
+                    self.open_terminal(QString::from(target.to_string_lossy().as_ref()));
+                    QString::from("Opened terminal")
+                }
+                _ => match utils::kde_store::execute_service_action(&cmd, &paths) {
+                    Ok(msg) => {
+                        self.set_status(&msg);
+                        msg.into()
+                    }
+                    Err(e) => {
+                        let msg = format!("Service action failed: {}", e);
+                        self.set_status(&msg);
+                        msg.into()
+                    }
+                },
+            }
+        }
+    ),
+
+    fetch_store_catalog_json: qt_method!(
+        fn fetch_store_catalog_json(&self, category: QString, query: QString) -> QString {
+            let items =
+                utils::kde_store::fetch_kde_store_catalog(&category.to_string(), &query.to_string());
+            serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    install_store_package: qt_method!(
+        fn install_store_package(
+            &mut self,
+            download_url: QString,
+            category: QString,
+            filename: QString,
+        ) -> QString {
+            match utils::kde_store::install_store_item(
+                &download_url.to_string(),
+                &category.to_string(),
+                &filename.to_string(),
+            ) {
+                Ok(msg) => {
+                    self.tools_changed();
+                    self.appearance_changed();
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Install notice: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    get_toolbar_profiles_json: qt_method!(
+        fn get_toolbar_profiles_json(&self) -> QString {
+            if self.app_config.appearance.toolbar_profiles.is_empty() {
+                let defs = core::default_toolbar_profiles();
+                return serde_json::to_string(&defs).unwrap_or_else(|_| "[]".to_string()).into();
+            }
+            serde_json::to_string(&self.app_config.appearance.toolbar_profiles)
+                .unwrap_or_else(|_| "[]".to_string())
+                .into()
+        }
+    ),
+
+    save_toolbar_profile: qt_method!(
+        fn save_toolbar_profile(
+            &mut self,
+            name: QString,
+            tools_csv: QString,
+            labels_json: QString,
+            set_active: bool,
+        ) -> bool {
+            let pname = name.to_string().trim().to_string();
+            if pname.is_empty() {
+                return false;
+            }
+            let tools: Vec<String> = tools_csv
+                .to_string()
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            let custom_labels: std::collections::HashMap<String, String> =
+                serde_json::from_str(&labels_json.to_string()).unwrap_or_default();
+
+            if let Some(existing) = self
+                .app_config
+                .appearance
+                .toolbar_profiles
+                .iter_mut()
+                .find(|p| p.name == pname)
+            {
+                existing.tools = tools.clone();
+                existing.custom_labels = custom_labels;
+            } else {
+                self.app_config.appearance.toolbar_profiles.push(core::ToolbarProfile {
+                    name: pname.clone(),
+                    tools: tools.clone(),
+                    custom_labels,
+                    custom_icons: Default::default(),
+                });
+            }
+
+            if set_active {
+                self.app_config.appearance.active_toolbar_profile = pname.clone();
+                self.app_config.appearance.exclusive_tools = tools.clone();
+                self.active_toolbar_profile = pname.into();
+                self.exclusive_tools_csv = tools.join(",").into();
+            }
+            self.persist_config();
+            self.appearance_changed();
+            self.set_status("Toolbar profile saved");
+            true
+        }
+    ),
+
+    install_toolbar_bundle: qt_method!(
+        fn install_toolbar_bundle(&mut self, bundle_json: QString) -> QString {
+            let raw = bundle_json.to_string();
+            if let Ok(profile) = serde_json::from_str::<core::ToolbarProfile>(&raw) {
+                let name = profile.name.clone();
+                self.app_config
+                    .appearance
+                    .toolbar_profiles
+                    .retain(|p| p.name != name);
+                self.app_config.appearance.active_toolbar_profile = name.clone();
+                self.app_config.appearance.exclusive_tools = profile.tools.clone();
+                self.active_toolbar_profile = name.clone().into();
+                self.exclusive_tools_csv = profile.tools.join(",").into();
+                self.app_config.appearance.toolbar_profiles.push(profile);
+                self.persist_config();
+                self.appearance_changed();
+                let msg = format!("Installed & activated toolbar '{}'", name);
+                self.set_status(&msg);
+                return msg.into();
+            }
+            if let Ok(profiles) = serde_json::from_str::<Vec<core::ToolbarProfile>>(&raw) {
+                let count = profiles.len();
+                for prof in profiles {
+                    self.app_config
+                        .appearance
+                        .toolbar_profiles
+                        .retain(|p| p.name != prof.name);
+                    self.app_config.appearance.toolbar_profiles.push(prof);
+                }
+                self.persist_config();
+                self.appearance_changed();
+                let msg = format!("Installed {} toolbar profile(s)", count);
+                self.set_status(&msg);
+                return msg.into();
+            }
+            QString::from("Invalid toolbar JSON payload (expected ToolbarProfile or array)")
+        }
+    ),
+
+    export_toolbar_profile: qt_method!(
+        fn export_toolbar_profile(&self, name: QString) -> QString {
+            let n = name.to_string();
+            if let Some(p) = self
+                .app_config
+                .appearance
+                .toolbar_profiles
+                .iter()
+                .find(|p| p.name == n)
+            {
+                return serde_json::to_string_pretty(p).unwrap_or_default().into();
+            }
+            QString::default()
+        }
+    ),
+
+    delete_toolbar_profile: qt_method!(
+        fn delete_toolbar_profile(&mut self, name: QString) -> bool {
+            let n = name.to_string();
+            if self.app_config.appearance.toolbar_profiles.len() <= 1 {
+                return false;
+            }
+            self.app_config
+                .appearance
+                .toolbar_profiles
+                .retain(|p| p.name != n);
+            if self.app_config.appearance.active_toolbar_profile == n {
+                if let Some(first) = self.app_config.appearance.toolbar_profiles.first().cloned() {
+                    self.app_config.appearance.active_toolbar_profile = first.name.clone();
+                    self.app_config.appearance.exclusive_tools = first.tools.clone();
+                    self.active_toolbar_profile = first.name.into();
+                    self.exclusive_tools_csv = first.tools.join(",").into();
+                }
+            }
+            self.persist_config();
+            self.appearance_changed();
+            true
+        }
+    ),
+
+    get_filtered_paths_json: qt_method!(
+        fn get_filtered_paths_json(&self) -> QString {
+            let needle = self.filter_text.to_string().trim().to_lowercase();
+            let paths: Vec<String> = if needle.is_empty() {
+                self.all_entries.iter().map(|i| i.path.to_string()).collect()
+            } else {
+                self.all_entries
+                    .iter()
+                    .filter(|i| i.name.to_string().to_lowercase().contains(&needle))
+                    .map(|i| i.path.to_string())
+                    .collect()
+            };
+            serde_json::to_string(&paths).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
     launch_new_window: qt_method!(
         fn launch_new_window(&self) {
             if let Ok(exe) = std::env::current_exe() {
@@ -1566,6 +2282,7 @@ struct AppBridge {
     history: Vec<String>,
     history_index: usize,
     clipboard_paths: Vec<PathBuf>,
+    metadata_store: utils::metadata::MetadataStore,
 }
 
 impl AppBridge {
@@ -1664,28 +2381,78 @@ impl AppBridge {
         });
 
         let icon_mode = self.icon_pack_mode.to_string();
+        let total_entries = entries.len();
+        let allow_deep_folder_scan = total_entries <= 120;
+        let show_item_counts = self.app_config.appearance.card_show_item_count && total_entries <= 250;
+        let show_folder_thumbs = self.app_config.appearance.folder_thumbnails && allow_deep_folder_scan;
+        let fmt_ts = |ts: i64| -> String {
+            if ts <= 0 {
+                return String::new();
+            }
+            chrono::DateTime::from_timestamp(ts, 0)
+                .map(|d| {
+                    d.with_timezone(&chrono::Local)
+                        .format("%d/%m/%y %H:%M")
+                        .to_string()
+                })
+                .unwrap_or_default()
+        };
+
         let items: Vec<FileListItem> = entries
             .into_iter()
             .map(|e| {
                 let p_buf = PathBuf::from(&e.path);
                 let icon_key = utils::get_file_icon_for_path(&p_buf, &e.mime_type, e.is_dir);
-                let icon_url = if let Some(resolver) = &self.icon_resolver {
+                let meta = self.metadata_store.get(&e.path);
+                let icon_url = if e.is_dir && !meta.custom_icon.is_empty() {
+                    if meta.custom_icon.starts_with('/') || meta.custom_icon.starts_with("file://") {
+                        if meta.custom_icon.starts_with("file://") {
+                            meta.custom_icon.clone()
+                        } else {
+                            format!("file://{}", meta.custom_icon)
+                        }
+                    } else if let Some(resolver) = &self.icon_resolver {
+                        resolver.borrow_mut().resolve(&meta.custom_icon, &icon_mode)
+                    } else {
+                        format!("qrc:/icons/{}.svg", icon_key)
+                    }
+                } else if let Some(resolver) = &self.icon_resolver {
                     resolver.borrow_mut().resolve(icon_key, &icon_mode)
                 } else {
                     format!("qrc:/icons/{}.svg", icon_key)
                 };
-                let dt = chrono::DateTime::from_timestamp(e.modified, 0)
-                    .map(|d| {
-                        d.with_timezone(&chrono::Local)
-                            .format("%Y-%m-%d %H:%M")
-                            .to_string()
-                    })
-                    .unwrap_or_default();
-                let size_text = if e.is_dir {
+
+                let dt_mod = fmt_ts(e.modified);
+                let dt_created = fmt_ts(if e.created > 0 { e.created } else { e.modified });
+                let dt_accessed = fmt_ts(if e.accessed > 0 { e.accessed } else { e.modified });
+
+                let item_count_text = if e.is_dir && show_item_counts {
+                    match utils::metadata::fast_dir_item_count(&p_buf) {
+                        Some(n) if n >= 500 => "500+ items".to_string(),
+                        Some(1) => "1 item".to_string(),
+                        Some(n) => format!("{} items", n),
+                        None => "Folder".to_string(),
+                    }
+                } else if e.is_dir {
                     "Folder".to_string()
+                } else {
+                    String::new()
+                };
+
+                let size_text = if e.is_dir {
+                    item_count_text.clone()
                 } else {
                     utils::format_size(e.size)
                 };
+
+                let preview_image = if e.is_dir && show_folder_thumbs {
+                    utils::metadata::find_folder_preview_image(&p_buf).unwrap_or_default()
+                } else {
+                    String::new()
+                };
+
+                let file_type_text = utils::friendly_type_label(&p_buf, &e.mime_type, e.is_dir);
+
                 FileListItem {
                     name: e.name.into(),
                     path: e.path.into(),
@@ -1696,7 +2463,14 @@ impl AppBridge {
                     mimeType: e.mime_type.into(),
                     icon: icon_url.into(),
                     sizeText: size_text.into(),
-                    modifiedText: dt.into(),
+                    modifiedText: dt_mod.into(),
+                    createdText: dt_created.into(),
+                    accessedText: dt_accessed.into(),
+                    itemCountText: item_count_text.into(),
+                    rating: meta.rating,
+                    folderColor: meta.folder_color.into(),
+                    fileTypeText: file_type_text.into(),
+                    previewImage: preview_image.into(),
                     permissions: e.permissions.into(),
                 }
             })
@@ -1994,19 +2768,38 @@ fn main() -> Result<()> {
         system_icon_theme: sys_app.icon_theme_name.into(),
         show_exclusive_toolbar: config.appearance.show_exclusive_toolbar,
         exclusive_tools_csv: config.appearance.exclusive_tools.join(",").into(),
-        icon_size: config.appearance.icon_size.clamp(28, 96) as i32,
+        icon_size: config.appearance.icon_size.clamp(24, 160) as i32,
         single_click_open: config.general.single_click_open,
         confirm_delete: config.general.confirm_delete,
         large_file_min_mb: config.tools.large_file_min_mb as i32,
         sort_field: sort_field_str.into(),
         sort_order: sort_order_str.into(),
         dirs_first: config.general.default_sort.directories_first,
+        show_checkboxes: config.general.show_checkboxes,
+        auto_mount_removable: config.general.auto_mount_removable,
+        card_show_item_count: config.appearance.card_show_item_count,
+        card_show_timestamps: config.appearance.card_show_timestamps,
+        card_show_type: config.appearance.card_show_type,
+        card_show_rating: config.appearance.card_show_rating,
+        folder_thumbnails: config.appearance.folder_thumbnails,
+        toolbar_expanded: config.appearance.toolbar_expanded,
+        active_toolbar_profile: config.appearance.active_toolbar_profile.clone().into(),
+        custom_theme_enabled: config.appearance.custom_theme_enabled,
+        selected_kde_scheme: config.appearance.selected_kde_scheme.clone().into(),
+        custom_bg_color: config.appearance.custom_bg_color.clone().into(),
+        custom_surface_color: config.appearance.custom_surface_color.clone().into(),
+        custom_sidebar_color: config.appearance.custom_sidebar_color.clone().into(),
+        custom_accent_color: config.appearance.custom_accent_color.clone().into(),
+        custom_text_color: config.appearance.custom_text_color.clone().into(),
+        custom_folder_color: config.appearance.custom_folder_color.clone().into(),
+        app_version: env!("CARGO_PKG_VERSION").into(),
         studio_open_request_path: initial_studio_file.into(),
         startup_panel: args.panel.clone().unwrap_or_default().into(),
         runtime: Some(runtime.clone()),
         app_state: Some(app_state.clone()),
         app_config: config,
         config_file_path,
+        metadata_store: utils::metadata::MetadataStore::load(),
         icon_resolver: Some(icon_resolver),
         file_model: Some(file_model.clone()),
         secondary_file_model: Some(secondary_file_model.clone()),

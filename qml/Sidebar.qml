@@ -11,6 +11,7 @@ Rectangle {
 
     signal pathClicked(string path)
     signal sharingRequested()
+    signal manageDrivesRequested()
 
     function reloadPlaces() {
         placesModel.clear()
@@ -65,27 +66,62 @@ Rectangle {
                 }
             }
 
-            SidebarItems {
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
-                text: qsTr("Devices")
-                theme: root.theme
+                Layout.rightMargin: 6
+                SidebarItems {
+                    Layout.fillWidth: true
+                    text: qsTr("Drives & USB/SD")
+                    theme: root.theme
+                }
+                ToolButton {
+                    text: "⚙"
+                    font.pixelSize: 12
+                    implicitWidth: 24
+                    implicitHeight: 22
+                    onClicked: root.manageDrivesRequested()
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Open Drives, USB/SD & NTFS Recovery Manager")
+                }
             }
 
-            Repeater {
+            ListView {
+                id: devicesListView
+                Layout.fillWidth: true
+                Layout.preferredHeight: contentHeight
+                interactive: false
+                clip: true
                 model: devicesModel
                 delegate: DeviceItem {
-                    Layout.fillWidth: true
-                    name: model.name
-                    mountPoint: model.mountPoint
-                    totalSpace: model.totalSpace
-                    availableSpace: model.availableSpace
-                    spaceText: model.spaceText
-                    isRemovable: model.isRemovable
-                    isSdCard: model.isSdCard
-                    active: root.currentPath === model.mountPoint
+                    width: devicesListView.width
+                    height: visible ? 48 : 0
+                    visible: appBridge.auto_mount_removable || Boolean(model.isMounted)
+                    name: model.name !== undefined ? model.name : ""
+                    mountPoint: model.mountPoint !== undefined ? model.mountPoint : ""
+                    devicePath: model.devicePath !== undefined ? model.devicePath : ""
+                    fileSystem: model.fileSystem !== undefined ? model.fileSystem : ""
+                    totalSpace: model.totalSpace !== undefined ? model.totalSpace : 0
+                    availableSpace: model.availableSpace !== undefined ? model.availableSpace : 0
+                    spaceText: model.spaceText !== undefined ? model.spaceText : ""
+                    isRemovable: Boolean(model.isRemovable)
+                    isSdCard: Boolean(model.isSdCard)
+                    isMounted: Boolean(model.isMounted)
+                    isNtfs: Boolean(model.isNtfs)
+                    readOnly: Boolean(model.readOnly)
+                    active: Boolean(model.isMounted) && root.currentPath === model.mountPoint
                     theme: root.theme
-                    onClicked: root.pathClicked(model.mountPoint)
+                    onClicked: {
+                        if (Boolean(model.isMounted) && model.mountPoint && model.mountPoint.length > 0) {
+                            root.pathClicked(model.mountPoint)
+                        }
+                    }
+                    onMountRequested: {
+                        appBridge.mount_drive(model.devicePath || "", model.fileSystem || "")
+                    }
+                    onUnmountRequested: {
+                        appBridge.unmount_drive(model.devicePath || "", Boolean(model.isRemovable))
+                    }
                 }
             }
 
@@ -96,64 +132,57 @@ Rectangle {
                 theme: root.theme
             }
 
-            NetworkItem {
+            PlaceItem {
                 Layout.fillWidth: true
                 name: qsTr("LAN Airdrop")
-                path: "network:///"
+                path: ""
                 iconSource: root.netIcon
+                active: false
                 theme: root.theme
                 onClicked: root.sharingRequested()
             }
 
-            NetworkItem {
+            PlaceItem {
+                Layout.fillWidth: true
+                name: qsTr("Manage All Drives...")
+                path: ""
+                iconSource: appBridge.icon_for("drive-harddisk")
+                active: false
+                theme: root.theme
+                onClicked: root.manageDrivesRequested()
+            }
+
+            PlaceItem {
+                Layout.fillWidth: true
+                name: qsTr("Root (/)")
+                path: "/"
+                iconSource: appBridge.icon_for("drive-harddisk")
+                active: root.currentPath === "/"
+                theme: root.theme
+                onClicked: root.pathClicked("/")
+            }
+
+            PlaceItem {
                 Layout.fillWidth: true
                 name: qsTr("Trash")
-                path: "trash:///"
+                path: ""
                 iconSource: root.trashIcon
+                active: false
                 theme: root.theme
-                onClicked: root.pathClicked("trash:///")
+                onClicked: {
+                    if (appBridge.os_name === "linux") {
+                        root.pathClicked(appBridge.home_path + "/.local/share/Trash/files")
+                    }
+                }
             }
 
-            SidebarItems {
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                text: qsTr("Tags")
-                theme: root.theme
-            }
-
-            TagItem {
-                Layout.fillWidth: true
-                name: qsTr("Projects")
-                path: appBridge.home_path
-                tagColor: "#3daee9"
-                theme: root.theme
-                onClicked: root.pathClicked(appBridge.home_path)
-            }
-
-            TagItem {
-                Layout.fillWidth: true
-                name: qsTr("Downloads")
-                path: appBridge.downloads_path
-                tagColor: "#43a047"
-                theme: root.theme
-                onClicked: root.pathClicked(appBridge.downloads_path)
-            }
-
-            Item { height: 12 }
+            Item { Layout.fillHeight: true }
         }
     }
 
-    Rectangle {
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        width: 1
-        color: theme ? theme.borderColor : "#dcdfe4"
-    }
+    ListModel { id: placesModel }
 
-    ListModel {
-        id: placesModel
+    Component.onCompleted: {
+        reloadPlaces()
     }
-
-    Component.onCompleted: reloadPlaces()
 }

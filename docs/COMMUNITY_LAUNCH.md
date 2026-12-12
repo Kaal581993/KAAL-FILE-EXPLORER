@@ -1,15 +1,15 @@
 # Community Launch, Registry & Search Indexing Guide
 
-Now that `v0.1.1` is published ([`releases/tag/v0.1.1`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
+Now that `v2.0.0` is published ([`releases/tag/v2.0.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.0.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
 
 ---
 
 ## 1. Live Package Repositories & Active Pull Requests
 
-- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst`)
+- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst`)
   ```bash
   # Direct one-shot install:
-  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.0.0-1-x86_64.pkg.tar.zst
 
   # Or subscribe to [kaal] in /etc/pacman.conf:
   printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
@@ -54,14 +54,14 @@ Now that `v0.1.1` is published ([`releases/tag/v0.1.1`](https://github.com/Kaal5
 ## 4. Targeted Launch Posts (Ready-to-Paste)
 
 ### Hacker News (`Show HN`)
-- **Title:** `Show HN: KaaL File Explorer – Native Rust + Qt 6 file manager, LAN Airdrop, and Studio (7.3 MB)`
+- **Title:** `Show HN: KaaL File Explorer v2.0 – Rust + Qt 6 file manager, NTFS/USB recovery, KDE themes, LAN Airdrop & Studio`
 - **URL:** `https://github.com/Kaal581993/KAAL-FILE-EXPLORER`
 
 ### `r/rust`, `r/kde`, `r/linux`, and Lobsters
-- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v0.1.1 — 7.3 MB Rust + Qt 6/QML file manager, LAN Airdrop & All-in-One Studio (~0.25% idle CPU, 50k files in 2.6s)`
-- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v0.1.1 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View, SHA-256 Inspector, Cache Cleaner & All-in-One Studio`
-- Key metrics from `./scripts/benchmark.sh` on KDE Plasma Wayland (`Intel Core i7-10510U`):
-  - `7.3 MB` stripped LTO binary (`0.25%` idle CPU; `StudioWindow.qml` + `QtMultimedia`/FFmpeg/`QtQuick.Pdf` lazy-loaded behind a QML `Loader`).
-  - `1,507 ms` cold Home load vs KDE Dolphin `2,013 ms`.
-  - `2,612 ms` load+settle for `50,000` files vs KDE Dolphin `2,621 ms`.
+- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v2.0.0 — Rust + Qt 6/QML file manager with HDD/USB/SD & NTFS recovery, 5-star ratings, KDE themes/plugins, LAN Airdrop & All-in-One Studio`
+- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v2.0.0 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View & Service Menus, NTFS recovery, KDE color editor, expandable ribbon & All-in-One Studio`
+- Key highlights:
+  - Drives & Storage: Detects mounted + unmounted HDD/NVMe/USB/SD drives, fixes dirty NTFS volumes (`ntfsfix`), plus bundled diagnostic/recovery script (`scripts/drive-health-recover.sh`).
+  - Productivity & Customization: Multi-select checkboxes, 5-star ratings, item counts + Created/Modified/Edited details, KDE `.colors` + custom folder color editor, Dolphin-style dual-pane toolbar builder, expandable command ribbon, and KDE Store OCS plugin browser.
+  - Performance (`./scripts/benchmark.sh` on KDE Plasma Wayland): `~0.25%` idle CPU, `1,507 ms` cold Home load, `2,612 ms` load+settle for `50,000` files, lazy-loaded `StudioWindow.qml`.
   - Prebuilt binaries live for Linux (`.AppImage`, Arch `.pkg.tar.zst` + `[kaal]` pacman repo, `.deb`, `.tar.gz`), Windows (`.zip`, Scoop), and macOS (`.dmg`, Homebrew tap).

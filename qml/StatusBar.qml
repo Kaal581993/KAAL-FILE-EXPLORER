@@ -14,7 +14,7 @@ Item {
     property string statusMessage: ""
     property bool sharingEnabled: true
     property int connectedPeers: 0
-    property int iconSize: 44
+    property int iconSize: 48
 
     signal iconSizeUpdated(int size)
 
@@ -34,7 +34,7 @@ Item {
             anchors.fill: parent
             anchors.leftMargin: 12
             anchors.rightMargin: 12
-            spacing: 14
+            spacing: 12
 
             Label {
                 text: qsTr("%1 items").arg(root.itemCount)
@@ -66,15 +66,15 @@ Item {
             RowLayout {
                 spacing: 4
                 Label {
-                    text: qsTr("Zoom")
+                    text: qsTr("Icon Size (%1px)").arg(root.iconSize)
                     font.pixelSize: 10
                     color: theme ? theme.textSecondaryColor : "#666666"
                 }
                 Slider {
-                    Layout.preferredWidth: 80
+                    Layout.preferredWidth: 96
                     implicitHeight: 18
-                    from: 28
-                    to: 96
+                    from: 24
+                    to: 160
                     stepSize: 4
                     value: root.iconSize
                     onMoved: root.iconSizeUpdated(Math.round(value))

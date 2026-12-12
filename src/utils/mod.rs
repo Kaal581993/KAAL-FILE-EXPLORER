@@ -1,9 +1,12 @@
 // Utility functions
 
+pub mod kde_store;
+pub mod metadata;
 pub mod system_theme;
 
 use anyhow::Result;
-use std::path::Path;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 
 pub fn format_size(bytes: u64) -> String {
     const UNITS: &[&str] = &["B", "KB", "MB", "GB", "TB", "PB"];
@@ -38,6 +41,35 @@ pub fn get_mime_type(path: &Path) -> String {
         .to_string()
 }
 
+pub fn friendly_type_label(path: &Path, mime_type: &str, is_dir: bool) -> String {
+    if is_dir {
+        return "Folder".to_string();
+    }
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_uppercase())
+        .unwrap_or_default();
+    if !ext.is_empty() && ext.len() <= 8 {
+        return match ext.as_str() {
+            "PNG" | "JPG" | "JPEG" | "WEBP" | "GIF" | "SVG" | "BMP" => format!("{} Image", ext),
+            "MP4" | "MKV" | "WEBM" | "AVI" | "MOV" => format!("{} Video", ext),
+            "MP3" | "FLAC" | "WAV" | "OGG" | "OPUS" => format!("{} Audio", ext),
+            "PDF" => "PDF Document".to_string(),
+            "EPUB" => "EPUB eBook".to_string(),
+            "XLSX" | "XLS" | "ODS" | "CSV" => format!("{} Spreadsheet", ext),
+            "DOCX" | "DOC" | "ODT" => format!("{} Document", ext),
+            "PPTX" | "PPT" | "ODP" => format!("{} Presentation", ext),
+            "ZIP" | "TAR" | "GZ" | "XZ" | "7Z" | "RAR" | "ZST" => format!("{} Archive", ext),
+            "ISO" | "IMG" => format!("{} Disk Image", ext),
+            "MD" => "Markdown".to_string(),
+            "RS" | "PY" | "JS" | "TS" | "CPP" | "QML" | "SH" => format!("{} Source", ext),
+            _ => format!("{} File", ext),
+        };
+    }
+    mime_type.to_string()
+}
+
 pub fn get_file_icon_for_path(path: &Path, mime_type: &str, is_dir: bool) -> &'static str {
     if is_dir {
         return "folder";
@@ -61,7 +93,7 @@ pub fn get_file_icon_for_path(path: &Path, mime_type: &str, is_dir: bool) -> &'s
         "mp4" | "mkv" | "webm" | "avi" | "mov" | "m4v" | "flv" | "wmv" => return "video-x-generic",
         "mp3" | "wav" | "flac" | "ogg" | "m4a" | "aac" | "opus" => return "audio-x-generic",
         "zip" | "tar" | "gz" | "xz" | "7z" | "rar" | "zst" | "bz2" => return "package-x-generic",
-        "appimage" | "deb" | "rpm" | "pkg" => return "package-x-generic",
+        "appimage" | "deb" | "rpm" | "pkg" | "iso" | "img" => return "package-x-generic",
         "sh" | "bin" | "exe" | "msi" | "run" => return "application-x-executable",
         _ => {}
     }
@@ -104,16 +136,16 @@ pub fn sanitize_filename(name: &str) -> String {
         .collect()
 }
 
-pub fn unique_filename(base: &Path, name: &str) -> Result<std::path::PathBuf> {
+pub fn unique_filename(base: &Path, name: &str) -> Result<PathBuf> {
     let mut counter = 1;
     let mut result = base.join(name);
 
     while result.exists() {
-        let stem = std::path::Path::new(name)
+        let stem = Path::new(name)
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("file");
-        let ext = std::path::Path::new(name)
+        let ext = Path::new(name)
             .extension()
             .and_then(|s| s.to_str())
             .map(|e| format!(".{}", e))
@@ -128,6 +160,113 @@ pub fn unique_filename(base: &Path, name: &str) -> Result<std::path::PathBuf> {
     }
 
     Ok(result)
+}
+
+pub fn compress_paths_to_zip(sources: &[PathBuf], dest_zip: &Path) -> Result<PathBuf> {
+    if sources.is_empty() {
+        return Err(anyhow::anyhow!("No source items selected to compress"));
+    }
+    let file = std::fs::File::create(dest_zip)?;
+    let mut zip_writer = zip::ZipWriter::new(file);
+    let options =
+        zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+    for src in sources {
+        if !src.exists() {
+            continue;
+        }
+        let base_parent = src.parent().unwrap_or_else(|| Path::new("/"));
+        if src.is_dir() {
+            for entry in walkdir::WalkDir::new(src)
+                .into_iter()
+                .filter_map(|e| e.ok())
+            {
+                let p = entry.path();
+                let rel = p
+                    .strip_prefix(base_parent)
+                    .unwrap_or(p)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                if p.is_dir() {
+                    let dir_name = if rel.ends_with('/') {
+                        rel
+                    } else {
+                        format!("{}/", rel)
+                    };
+                    let _ = zip_writer.add_directory(dir_name, options);
+                } else if p.is_file() {
+                    zip_writer.start_file(&rel, options)?;
+                    let mut f = std::fs::File::open(p)?;
+                    std::io::copy(&mut f, &mut zip_writer)?;
+                }
+            }
+        } else if src.is_file() {
+            let rel = src
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("file")
+                .to_string();
+            zip_writer.start_file(&rel, options)?;
+            let mut f = std::fs::File::open(src)?;
+            std::io::copy(&mut f, &mut zip_writer)?;
+        }
+    }
+
+    let out = zip_writer.finish()?;
+    out.sync_all().ok();
+    Ok(dest_zip.to_path_buf())
+}
+
+pub fn extract_archive_to_dir(archive_path: &Path, dest_dir: &Path) -> Result<PathBuf> {
+    if !archive_path.is_file() {
+        return Err(anyhow::anyhow!("Archive file not found"));
+    }
+    std::fs::create_dir_all(dest_dir)?;
+    let low = archive_path.to_string_lossy().to_lowercase();
+
+    if low.ends_with(".zip") {
+        let file = std::fs::File::open(archive_path)?;
+        let mut archive = zip::ZipArchive::new(file)?;
+        for i in 0..archive.len() {
+            let mut entry = archive.by_index(i)?;
+            let Some(enclosed) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
+                continue;
+            };
+            let outpath = dest_dir.join(enclosed);
+            if entry.is_dir() {
+                std::fs::create_dir_all(&outpath)?;
+            } else {
+                if let Some(parent) = outpath.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                let mut outfile = std::fs::File::create(&outpath)?;
+                let mut buf = [0u8; 8192];
+                loop {
+                    let n = entry.read(&mut buf)?;
+                    if n == 0 {
+                        break;
+                    }
+                    outfile.write_all(&buf[..n])?;
+                }
+            }
+        }
+        return Ok(dest_dir.to_path_buf());
+    }
+
+    // Fallback to tar for .tar.gz / .tgz / .tar.xz / .tar.zst / .tar.bz2
+    let out = std::process::Command::new("tar")
+        .arg("-xf")
+        .arg(archive_path)
+        .arg("-C")
+        .arg(dest_dir)
+        .output()?;
+    if out.status.success() {
+        return Ok(dest_dir.to_path_buf());
+    }
+    Err(anyhow::anyhow!(
+        "Extraction failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    ))
 }
 
 pub async fn compute_checksum(path: &Path, algorithm: ChecksumAlgorithm) -> Result<String> {

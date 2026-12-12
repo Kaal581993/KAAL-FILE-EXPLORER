@@ -1,6 +1,6 @@
 [package]
 name = "kaaal-file-explorer"
-version = "0.1.1"
+version = "2.0.0"
 edition = "2021"
 description = "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Studio built with Rust and Qt 6/QML"
 license = "MIT OR Apache-2.0"
@@ -91,7 +91,7 @@ zip = "0.6"
 
 # TBW: Add more dependencies as needed
 # - thumbnails generation (ffmpeg, poppler for PDF)
-# - extended attributes (xattr)
+# - extended attributes (xattr) support
 # - FUSE integration for virtual filesystem
 # - plugin system for extensions
 
