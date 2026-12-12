@@ -6,24 +6,31 @@ pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Clea
 arch=('x86_64')
 url="https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
 license=('MIT' 'Apache-2.0')
-depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler' 'openssl')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler' 'openssl' 'systemd-libs')
 optdepends=('qt6-multimedia-ffmpeg: FFmpeg multimedia backend'
             'qt6-webengine: Extended web/document codecs'
             'libreoffice-fresh: Legacy .doc/.xls/.ppt conversion')
 provides=('kaaal-file-explorer')
 conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-git')
 options=('!strip' '!debug')
-source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('3b0108829f056498fdab2daa18252ca8064ccbdc5f5abba9acc74f9b9fc62a42')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz"
+        "${pkgname}-${pkgver}-LICENSE::https://githubusercontent.com{pkgver}/LICENSE")
+sha256sums=('3b0108829f056498fdab2daa18252ca8064ccbdc5f5abba9acc74f9b9fc62a42'
+            'SKIP') # Replace 'SKIP' with sha256sum of LICENSE after running updpkgsums
 
 package() {
     cd "${srcdir}/kaaal-file-explorer-${pkgver}-linux-x86_64"
     install -Dm755 "bin/kaaal-file-explorer-bin" "${pkgdir}/usr/bin/kaaal-file-explorer-bin"
     install -Dm755 "bin/kaaal-file-explorer" "${pkgdir}/usr/bin/kaaal-file-explorer"
+
     install -dm755 "${pkgdir}/usr/share/kaaal-file-explorer/qml"
-    cp -r share/kaaal-file-explorer/qml/* "${pkgdir}/usr/share/kaaal-file-explorer/qml/"
+    cp -a share/kaaal-file-explorer/qml/. "${pkgdir}/usr/share/kaaal-file-explorer/qml/"
+
     install -Dm644 "share/applications/kaaal-file-explorer.desktop" "${pkgdir}/usr/share/applications/kaaal-file-explorer.desktop"
     sed -i 's|Exec=kaaal-file-explorer|Exec=/usr/bin/kaaal-file-explorer|g' "${pkgdir}/usr/share/applications/kaaal-file-explorer.desktop"
+
     install -dm755 "${pkgdir}/usr/share/icons/hicolor"
-    cp -r share/icons/hicolor/* "${pkgdir}/usr/share/icons/hicolor/"
+    cp -a share/icons/hicolor/. "${pkgdir}/usr/share/icons/hicolor/"
+
+    install -Dm644 "${srcdir}/${pkgname}-${pkgver}-LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
