@@ -1,6 +1,6 @@
 # Community Launch, Registry & Search Indexing Guide
 
-Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
+Now that `v0.1.1` is published ([`releases/tag/v0.1.1`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
 
 ---
 
@@ -15,7 +15,7 @@ Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal5
   scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket
   scoop install kaaal-file-explorer
   ```
-- **WinGet (`microsoft/winget-pkgs`)**: PR submitted — [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) (`Kaal581993.KaaLFileExplorer` v0.1.0).
+- **WinGet (`microsoft/winget-pkgs`)**: PR submitted — [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) (`Kaal581993.KaaLFileExplorer` v0.1.1).
 - **AppImageHub (`AppImage/appimage.github.io`)**: PR submitted — [`AppImage/appimage.github.io#13447`](https://github.com/AppImage/appimage.github.io/pull/13447).
 - **Awesome Qt/QML (`mikalv/awesome-qt-qml`)**: PR submitted — [`mikalv/awesome-qt-qml#81`](https://github.com/mikalv/awesome-qt-qml/pull/81) (replaces archived `JesseTG/awesome-qt`).
 
@@ -32,7 +32,7 @@ Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal5
   ```bash
   git clone ssh://aur@aur.archlinux.org/kaaal-file-explorer-bin.git /tmp/aur-bin
   cp packaging/aur/kaaal-file-explorer-bin/{PKGBUILD,.SRCINFO} /tmp/aur-bin/
-  cd /tmp/aur-bin && git add PKGBUILD .SRCINFO && git commit -m "Initial upload v0.1.0" && git push
+  cd /tmp/aur-bin && git add PKGBUILD .SRCINFO && git commit -m "Initial upload v0.1.1" && git push
   ```
 
 ---
@@ -55,8 +55,8 @@ Now that `v0.1.0` is published ([`releases/tag/v0.1.0`](https://github.com/Kaal5
 - **URL:** `https://github.com/Kaal581993/KAAL-FILE-EXPLORER`
 
 ### `r/rust`, `r/kde`, `r/linux`, and Lobsters
-- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v0.1.0 — 7.3 MB Rust + Qt 6/QML file manager, LAN Airdrop & All-in-One Studio (~0.25% idle CPU, 50k files in 2.6s)`
-- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v0.1.0 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View, SHA-256 Inspector, Cache Cleaner & All-in-One Studio`
+- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v0.1.1 — 7.3 MB Rust + Qt 6/QML file manager, LAN Airdrop & All-in-One Studio (~0.25% idle CPU, 50k files in 2.6s)`
+- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v0.1.1 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View, SHA-256 Inspector, Cache Cleaner & All-in-One Studio`
 - Key metrics from `./scripts/benchmark.sh` on KDE Plasma Wayland (`Intel Core i7-10510U`):
   - `7.3 MB` stripped LTO binary (`0.25%` idle CPU; `StudioWindow.qml` + `QtMultimedia`/FFmpeg/`QtQuick.Pdf` lazy-loaded behind a QML `Loader`).
   - `1,507 ms` cold Home load vs KDE Dolphin `2,013 ms`.

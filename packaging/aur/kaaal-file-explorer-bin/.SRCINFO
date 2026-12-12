@@ -1,6 +1,6 @@
 pkgbase = kaaal-file-explorer-bin
 	pkgdesc = Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Cleaners, LAN Airdrop & All-in-One Studio
-	pkgver = 0.1.0
+	pkgver = 0.1.1
 	pkgrel = 1
 	url = https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 	arch = x86_64
@@ -18,7 +18,7 @@ pkgbase = kaaal-file-explorer-bin
 	provides = kaaal-file-explorer
 	conflicts = kaaal-file-explorer
 	conflicts = kaaal-file-explorer-git
-	source = kaaal-file-explorer-bin-0.1.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.0/kaaal-file-explorer-0.1.0-linux-x86_64.tar.gz
-	sha256sums = b0afffc050d063604166d110c829e23cf0bc0b9800ae1f8d40982e365fe8aae8
+	source = kaaal-file-explorer-bin-0.1.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-linux-x86_64.tar.gz
+	sha256sums = 3b0108829f056498fdab2daa18252ca8064ccbdc5f5abba9acc74f9b9fc62a42
 
 pkgname = kaaal-file-explorer-bin
