@@ -17,8 +17,9 @@ jobs:
 
       - name: Install system dependencies
         run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources || true
           sudo apt-get update
-          sudo apt-get install -y \
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
             cmake ninja-build pkg-config \
             libssl-dev libudev-dev libxkbcommon-dev libwayland-dev \
             libgl1-mesa-dev libvulkan-dev ffmpeg poppler-utils
