@@ -8,9 +8,13 @@ Now that `v0.1.1` is published ([`releases/tag/v0.1.1`](https://github.com/Kaal5
 
 - **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst`)
   ```bash
-  sudo pacman -U https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+  # Direct one-shot install:
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+
+  # Or subscribe to [kaal] in /etc/pacman.conf:
+  printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
+  sudo pacman -Syu kaaal-file-explorer
   ```
-  Or add `[kaal]` to `/etc/pacman.conf` with `Server = https://kaal581993.github.io/arch-repo/$arch` (`SigLevel = Optional TrustAll`) and run `sudo pacman -Syu kaaal-file-explorer`.
 - **AppImageHub (Merged)**: [`AppImage/appimage.github.io#13447`](https://github.com/AppImage/appimage.github.io/pull/13447) — Live in AppImageHub catalog.
 - **Homebrew Tap (Live)**: [`Kaal581993/homebrew-tap`](https://github.com/Kaal581993/homebrew-tap)
   ```bash

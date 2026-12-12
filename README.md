@@ -160,11 +160,12 @@ Automated multi-OS artifacts are published at [`v0.1.1`](https://github.com/Kaal
 
 - **Arch Linux (`[kaal]` Pacman Repo — Live)**:
   ```bash
-  # Direct one-shot install:
-  sudo pacman -U https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+  # Direct one-shot install (downloads locally so pacman uses LocalFileSigLevel):
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
 
-  # Or add [kaal] to /etc/pacman.conf (SigLevel = Optional TrustAll):
-  # Server = https://kaal581993.github.io/arch-repo/$arch
+  # Or subscribe to the [kaal] pacman repository for updates:
+  printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
+  sudo pacman -Syu kaaal-file-explorer
   ```
 - **macOS (Homebrew Tap — Live)**:
   ```bash
