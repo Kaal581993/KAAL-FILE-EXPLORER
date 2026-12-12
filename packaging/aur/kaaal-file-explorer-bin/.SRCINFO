@@ -13,6 +13,7 @@ pkgbase = kaaal-file-explorer-bin
 	depends = ffmpeg
 	depends = poppler
 	depends = openssl
+	depends = systemd-libs
 	optdepends = qt6-multimedia-ffmpeg: FFmpeg multimedia backend
 	optdepends = qt6-webengine: Extended web/document codecs
 	optdepends = libreoffice-fresh: Legacy .doc/.xls/.ppt conversion
@@ -22,6 +23,8 @@ pkgbase = kaaal-file-explorer-bin
 	options = !strip
 	options = !debug
 	source = kaaal-file-explorer-bin-0.1.1.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-linux-x86_64.tar.gz
+	source = kaaal-file-explorer-bin-0.1.1-LICENSE::https://raw.githubusercontent.com/Kaal581993/KAAL-FILE-EXPLORER/v0.1.1/LICENSE
 	sha256sums = 3b0108829f056498fdab2daa18252ca8064ccbdc5f5abba9acc74f9b9fc62a42
+	sha256sums = 7ab78812b00d84ec3d6cfa56a168ea1a455be84c9a2e87229a43adae9ed62ac4
 
 pkgname = kaaal-file-explorer-bin

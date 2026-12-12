@@ -1,6 +1,6 @@
 pkgbase = kaaal-file-explorer-git
 	pkgdesc = Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Cleaners, LAN Airdrop & All-in-One Studio
-	pkgver = 0.1.0.r0.gd3761ad
+	pkgver = 0.1.1.r0.gd3761ad
 	pkgrel = 1
 	url = https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 	arch = x86_64
@@ -21,6 +21,9 @@ pkgbase = kaaal-file-explorer-git
 	depends = poppler
 	depends = openssl
 	depends = systemd-libs
+	optdepends = qt6-multimedia-ffmpeg: FFmpeg multimedia backend
+	optdepends = qt6-webengine: Extended web/document codecs
+	optdepends = libreoffice-fresh: Legacy .doc/.xls/.ppt conversion
 	provides = kaaal-file-explorer
 	conflicts = kaaal-file-explorer
 	conflicts = kaaal-file-explorer-bin

@@ -14,9 +14,9 @@ provides=('kaaal-file-explorer')
 conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-git')
 options=('!strip' '!debug')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz"
-        "${pkgname}-${pkgver}-LICENSE::https://githubusercontent.com{pkgver}/LICENSE")
+        "${pkgname}-${pkgver}-LICENSE::https://raw.githubusercontent.com/Kaal581993/KAAL-FILE-EXPLORER/v${pkgver}/LICENSE")
 sha256sums=('3b0108829f056498fdab2daa18252ca8064ccbdc5f5abba9acc74f9b9fc62a42'
-            'SKIP') # Replace 'SKIP' with sha256sum of LICENSE after running updpkgsums
+            '7ab78812b00d84ec3d6cfa56a168ea1a455be84c9a2e87229a43adae9ed62ac4')
 
 package() {
     cd "${srcdir}/kaaal-file-explorer-${pkgver}-linux-x86_64"

@@ -127,8 +127,11 @@ jobs:
           mkdir -p /tmp/archpkg dist
           cp packaging/aur/kaaal-file-explorer-bin/PKGBUILD /tmp/archpkg/
           cp "linux-dist/kaaal-file-explorer-${VERSION}-linux-x86_64.tar.gz" "/tmp/archpkg/kaaal-file-explorer-${VERSION}.tar.gz"
+          cp LICENSE "/tmp/archpkg/kaaal-file-explorer-${VERSION}-LICENSE"
           HASH=$(sha256sum "/tmp/archpkg/kaaal-file-explorer-${VERSION}.tar.gz" | awk '{print $1}')
-          sed -i "s/^pkgver=.*/pkgver=${VERSION}/; s/^pkgname=.*/pkgname=kaaal-file-explorer/; s/^provides=.*/replaces=('kaaal-file-explorer-bin')/; s/^conflicts=.*/conflicts=('kaaal-file-explorer-bin' 'kaaal-file-explorer-git')/; s/^sha256sums=.*/sha256sums=('${HASH}')/" /tmp/archpkg/PKGBUILD
+          LIC_HASH=$(sha256sum "/tmp/archpkg/kaaal-file-explorer-${VERSION}-LICENSE" | awk '{print $1}')
+          sed -i "s/^pkgver=.*/pkgver=${VERSION}/; s/^pkgname=.*/pkgname=kaaal-file-explorer/; s/^provides=.*/replaces=('kaaal-file-explorer-bin')/; s/^conflicts=.*/conflicts=('kaaal-file-explorer-bin' 'kaaal-file-explorer-git')/" /tmp/archpkg/PKGBUILD
+          printf '\nsource=("kaaal-file-explorer-%s.tar.gz" "kaaal-file-explorer-%s-LICENSE")\nsha256sums=("%s" "%s")\n' "${VERSION}" "${VERSION}" "${HASH}" "${LIC_HASH}" >> /tmp/archpkg/PKGBUILD
           chown -R builder:builder /tmp/archpkg
           su - builder -c "cd /tmp/archpkg && makepkg -f --nodeps --noconfirm"
           cp /tmp/archpkg/*.pkg.tar.zst dist/
