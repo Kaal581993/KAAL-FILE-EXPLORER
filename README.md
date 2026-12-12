@@ -8,7 +8,7 @@
 
 **Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, KDE Dolphin productivity panels, encrypted LAN Airdrop sharing, system-adaptive theming/icons, and zero-permission local system tools for **Linux, macOS, and Windows**.
 
-> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v0.1.1`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1) (Linux AppImage / `.deb` / `.tar.gz`, Windows `.zip`, macOS `.dmg`)
+> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v0.1.1`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v0.1.1) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
 
 ![KaaL File Explorer Launcher Icon](data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg)
 
@@ -150,6 +150,7 @@ Automated multi-OS artifacts are published at [`v0.1.1`](https://github.com/Kaal
 
 | Platform | Artifact | Direct `v0.1.1` Download |
 |---|---|---|
+| **Arch Linux / Garuda / Manjaro** | Pacman package (`x86_64`) | [`kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst) |
 | **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-0.1.1-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-x86_64.AppImage) |
 | **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_0.1.1_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer_0.1.1_amd64.deb) |
 | **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-0.1.1-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-linux-x86_64.tar.gz) |
@@ -157,6 +158,14 @@ Automated multi-OS artifacts are published at [`v0.1.1`](https://github.com/Kaal
 | **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-0.1.1-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-macos-arm64.dmg) |
 | **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/SHA256SUMS.txt) |
 
+- **Arch Linux (`[kaal]` Pacman Repo — Live)**:
+  ```bash
+  # Direct one-shot install:
+  sudo pacman -U https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+
+  # Or add [kaal] to /etc/pacman.conf (SigLevel = Optional TrustAll):
+  # Server = https://kaal581993.github.io/arch-repo/$arch
+  ```
 - **macOS (Homebrew Tap — Live)**:
   ```bash
   brew install --cask kaal581993/tap/kaaal-file-explorer
@@ -166,8 +175,8 @@ Automated multi-OS artifacts are published at [`v0.1.1`](https://github.com/Kaal
   scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket
   scoop install kaaal-file-explorer
   ```
-- **Windows (WinGet & Local Manifests)**: Submitted to `microsoft/winget-pkgs` (`packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.1/`)
-- **Arch Linux (`packaging/aur/`)**: `kaaal-file-explorer-bin` & `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO`
+- **Windows (WinGet & Local Manifests)**: Submitted to [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) (`packaging/winget/manifests/k/Kaal581993/KaaLFileExplorer/0.1.1/`)
+- **Arch Linux AUR (`packaging/aur/`)**: `kaaal-file-explorer-bin` & `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO` ready
 - **Rust (`crates.io` metadata configured)**:
   ```bash
   # Requires system Qt 6 development libraries
@@ -349,7 +358,7 @@ kaaal-file-explorer/
 
 | Platform | Status | Notes |
 |---|---|---|
-| Arch Linux / Shani OS | ✅ Verified | Native Qt6 Wayland, `pacman` + Flatpak + `.desktop` uninstaller |
+| Arch Linux / Shani OS | ✅ Verified | Native Qt6 Wayland, `pacman` (`Kaal581993/arch-repo`) + Flatpak + `.desktop` uninstaller |
 | Ubuntu / Debian | ✅ Supported | Native Qt6 Wayland/X11, `deborphan` / `apt` / `snap` / `.desktop` |
 | Fedora | ✅ Supported | Native Qt6 Wayland/X11, `dnf` + Flatpak + `.desktop` |
 | openSUSE / NixOS / Alpine | ✅ Supported | Dependency list & install paths integrated |

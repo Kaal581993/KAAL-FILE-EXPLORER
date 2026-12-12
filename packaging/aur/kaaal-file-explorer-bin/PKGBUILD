@@ -6,12 +6,13 @@ pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Clea
 arch=('x86_64')
 url="https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
 license=('MIT' 'Apache-2.0')
-depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler' 'openssl')
 optdepends=('qt6-multimedia-ffmpeg: FFmpeg multimedia backend'
             'qt6-webengine: Extended web/document codecs'
             'libreoffice-fresh: Legacy .doc/.xls/.ppt conversion')
 provides=('kaaal-file-explorer')
 conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-git')
+options=('!strip' '!debug')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz")
 sha256sums=('3b0108829f056498fdab2daa18252ca8064ccbdc5f5abba9acc74f9b9fc62a42')
 

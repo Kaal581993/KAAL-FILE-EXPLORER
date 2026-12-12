@@ -6,34 +6,33 @@ Now that `v0.1.1` is published ([`releases/tag/v0.1.1`](https://github.com/Kaal5
 
 ## 1. Live Package Repositories & Active Pull Requests
 
-- **Homebrew Tap (Live)**: `Kaal581993/homebrew-tap`
+- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst`)
+  ```bash
+  sudo pacman -U https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v0.1.1/kaaal-file-explorer-0.1.1-1-x86_64.pkg.tar.zst
+  ```
+  Or add `[kaal]` to `/etc/pacman.conf` with `Server = https://kaal581993.github.io/arch-repo/$arch` (`SigLevel = Optional TrustAll`) and run `sudo pacman -Syu kaaal-file-explorer`.
+- **AppImageHub (Merged)**: [`AppImage/appimage.github.io#13447`](https://github.com/AppImage/appimage.github.io/pull/13447) — Live in AppImageHub catalog.
+- **Homebrew Tap (Live)**: [`Kaal581993/homebrew-tap`](https://github.com/Kaal581993/homebrew-tap)
   ```bash
   brew install --cask kaal581993/tap/kaaal-file-explorer
   ```
-- **Scoop Bucket (Live)**: `Kaal581993/scoop-bucket`
+- **Scoop Bucket (Live)**: [`Kaal581993/scoop-bucket`](https://github.com/Kaal581993/scoop-bucket)
   ```powershell
   scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket
   scoop install kaaal-file-explorer
   ```
-- **WinGet (`microsoft/winget-pkgs`)**: PR submitted — [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) (`Kaal581993.KaaLFileExplorer` v0.1.1).
-- **AppImageHub (`AppImage/appimage.github.io`)**: PR submitted — [`AppImage/appimage.github.io#13447`](https://github.com/AppImage/appimage.github.io/pull/13447).
-- **Awesome Qt/QML (`mikalv/awesome-qt-qml`)**: PR submitted — [`mikalv/awesome-qt-qml#81`](https://github.com/mikalv/awesome-qt-qml/pull/81) (replaces archived `JesseTG/awesome-qt`).
+- **WinGet (`microsoft/winget-pkgs`)**: PR [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) — All 11 Azure Pipeline + CLA checks passed (`Validation-Completed`), awaiting maintainer merge.
+- **Awesome Qt/QML (`mikalv/awesome-qt-qml`)**: PR [`mikalv/awesome-qt-qml#81`](https://github.com/mikalv/awesome-qt-qml/pull/81) open (replaces archived `JesseTG/awesome-qt`).
 
 ---
 
-## 2. Remaining Registries Requiring Local Tokens/Keys
+## 2. Remaining Registries Requiring External Accounts
 
-- **crates.io (`kaaal-file-explorer`)** — `cargo publish --dry-run` verified cleanly (108 files):
+- **crates.io (`kaaal-file-explorer`)**: Verify your email at [crates.io/settings/profile](https://crates.io/settings/profile) then run:
   ```bash
-  cargo login <CRATES_IO_TOKEN>
   cargo publish
   ```
-- **Arch Linux AUR (`kaaal-file-explorer-bin` & `kaaal-file-explorer-git`)** — Ready with `.SRCINFO` in `packaging/aur/`:
-  ```bash
-  git clone ssh://aur@aur.archlinux.org/kaaal-file-explorer-bin.git /tmp/aur-bin
-  cp packaging/aur/kaaal-file-explorer-bin/{PKGBUILD,.SRCINFO} /tmp/aur-bin/
-  cd /tmp/aur-bin && git add PKGBUILD .SRCINFO && git commit -m "Initial upload v0.1.1" && git push
-  ```
+- **Arch Linux AUR (`kaaal-file-explorer-bin` & `kaaal-file-explorer-git`)**: Wait for `aur.archlinux.org/register` to reopen from the upstream signup freeze, then push `packaging/aur/kaaal-file-explorer-{bin,git}/{PKGBUILD,.SRCINFO}` (`[kaal]` pacman repo already serves Arch/Garuda/CachyOS/Manjaro users immediately).
 
 ---
 
@@ -61,4 +60,4 @@ Now that `v0.1.1` is published ([`releases/tag/v0.1.1`](https://github.com/Kaal5
   - `7.3 MB` stripped LTO binary (`0.25%` idle CPU; `StudioWindow.qml` + `QtMultimedia`/FFmpeg/`QtQuick.Pdf` lazy-loaded behind a QML `Loader`).
   - `1,507 ms` cold Home load vs KDE Dolphin `2,013 ms`.
   - `2,612 ms` load+settle for `50,000` files vs KDE Dolphin `2,621 ms`.
-  - Prebuilt binaries live for Linux (`.AppImage`, `.deb`, `.tar.gz`), Windows (`.zip`), and macOS (`.dmg`), plus `brew install --cask kaal581993/tap/kaaal-file-explorer` and `scoop install kaaal-file-explorer`.
+  - Prebuilt binaries live for Linux (`.AppImage`, Arch `.pkg.tar.zst` + `[kaal]` pacman repo, `.deb`, `.tar.gz`), Windows (`.zip`, Scoop), and macOS (`.dmg`, Homebrew tap).

@@ -95,6 +95,49 @@ jobs:
           name: dist-linux-x86_64
           path: dist/*
 
+  build-arch-x86_64:
+    needs: [build-linux-x86_64]
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:base-devel
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then TAG="${{ inputs.tag }}"; fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download Linux tarball artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-linux-x86_64
+          path: linux-dist
+
+      - name: Build Arch Linux .pkg.tar.zst
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          pacman -Syu --noconfirm zstd
+          useradd -m builder || true
+          mkdir -p /tmp/archpkg dist
+          cp packaging/aur/kaaal-file-explorer-bin/PKGBUILD /tmp/archpkg/
+          cp "linux-dist/kaaal-file-explorer-${VERSION}-linux-x86_64.tar.gz" "/tmp/archpkg/kaaal-file-explorer-${VERSION}.tar.gz"
+          HASH=$(sha256sum "/tmp/archpkg/kaaal-file-explorer-${VERSION}.tar.gz" | awk '{print $1}')
+          sed -i "s/^pkgver=.*/pkgver=${VERSION}/; s/^pkgname=.*/pkgname=kaaal-file-explorer/; s/^provides=.*/replaces=('kaaal-file-explorer-bin')/; s/^conflicts=.*/conflicts=('kaaal-file-explorer-bin' 'kaaal-file-explorer-git')/; s/^sha256sums=.*/sha256sums=('${HASH}')/" /tmp/archpkg/PKGBUILD
+          chown -R builder:builder /tmp/archpkg
+          su - builder -c "cd /tmp/archpkg && makepkg -f --nodeps --noconfirm"
+          cp /tmp/archpkg/*.pkg.tar.zst dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-arch-x86_64
+          path: dist/*
+
   build-windows-x86_64:
     runs-on: windows-2022
     steps:
@@ -194,8 +237,8 @@ jobs:
           path: dist/*
 
   publish-release:
-    needs: [build-linux-x86_64, build-windows-x86_64, build-macos-arm64]
-    if: always() && (needs.build-linux-x86_64.result == 'success' || needs.build-windows-x86_64.result == 'success' || needs.build-macos-arm64.result == 'success')
+    needs: [build-linux-x86_64, build-arch-x86_64, build-windows-x86_64, build-macos-arm64]
+    if: always() && (needs.build-linux-x86_64.result == 'success' || needs.build-arch-x86_64.result == 'success' || needs.build-windows-x86_64.result == 'success' || needs.build-macos-arm64.result == 'success')
     runs-on: ubuntu-24.04
     steps:
       - name: Download build artifacts
