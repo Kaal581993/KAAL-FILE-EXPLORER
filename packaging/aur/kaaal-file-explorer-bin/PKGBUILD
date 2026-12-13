@@ -1,14 +1,15 @@
 # Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 pkgname=kaaal-file-explorer-bin
-pkgver=2.0.0
+pkgver=2.2.0
 pkgrel=1
-pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Drives/NTFS Recovery, KDE Themes, LAN Airdrop & All-in-One Studio"
+pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, LAN Airdrop & All-in-One Studio"
 arch=('x86_64')
 url="https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
 license=('MIT' 'Apache-2.0')
 depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler' 'openssl' 'systemd-libs')
 optdepends=('udisks2: One-click USB/SD/HDD mount, unmount & ISO loop support'
             'ntfs-3g: NTFS dirty-bit recovery (ntfsfix) & FUSE read/write access'
+            'github-cli: Auto GitHub CLI sign-in & GitHub workflow integration'
             'qt6-multimedia-ffmpeg: FFmpeg multimedia backend'
             'qt6-webengine: Extended web/document codecs'
             'libreoffice-fresh: Legacy .doc/.xls/.ppt conversion')
@@ -17,7 +18,7 @@ conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-git')
 options=('!strip' '!debug')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz"
         "${pkgname}-${pkgver}-LICENSE::https://raw.githubusercontent.com/Kaal581993/KAAL-FILE-EXPLORER/v${pkgver}/LICENSE")
-sha256sums=('668d7b17600f9f518051094df317cae003e8c10d695d33b62467c62e8cc02265'
+sha256sums=('6786ba13e9ce5a40aef15d62ef1a07394e70628aa911d88a66f5ad1651784c8d'
             '7ab78812b00d84ec3d6cfa56a168ea1a455be84c9a2e87229a43adae9ed62ac4')
 
 package() {

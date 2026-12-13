@@ -1,5 +1,5 @@
 PackageIdentifier: Kaal581993.KaaLFileExplorer
-PackageVersion: 2.0.0
+PackageVersion: 2.2.0
 PackageLocale: en-US
 Publisher: Viral Prajapati (Knowledge Access Autonomous Labs)
 PublisherUrl: https://github.com/Kaal581993
@@ -7,7 +7,7 @@ PackageName: KaaL File Explorer
 PackageUrl: https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 License: MIT OR Apache-2.0
 LicenseUrl: https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/LICENSE
-ShortDescription: Cross-platform Rust + Qt 6/QML File Explorer with Drives/NTFS Recovery, KDE Themes, System Cleaners, LAN Airdrop & All-in-One Studio.
+ShortDescription: Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, System Cleaners, LAN Airdrop & All-in-One Studio.
 Tags:
   - file-manager
   - file-explorer
@@ -21,7 +21,7 @@ Installers:
     NestedInstallerFiles:
       - RelativeFilePath: kaaal-file-explorer.exe
         PortableCommandAlias: kaaal-file-explorer
-    InstallerUrl: https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.0.0/kaaal-file-explorer-2.0.0-windows-x86_64.zip
-    InstallerSha256: EAFA2F1F4BE8AF55C26145E47A36269C3EED181406AE76088B4D86E86BEC1D60
+    InstallerUrl: https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-windows-x86_64.zip
+    InstallerSha256: FCE3942D7C6AA12E58A50D1855C38081128F624346872DFF4A7C6FBA6C36C3BE
 ManifestType: singleton
 ManifestVersion: 1.6.0

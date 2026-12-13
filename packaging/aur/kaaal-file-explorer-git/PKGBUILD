@@ -1,8 +1,8 @@
 # Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 pkgname=kaaal-file-explorer-git
-pkgver=2.0.0.r0.g6036e46
+pkgver=2.2.0.r0.g44303ef
 pkgrel=1
-pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Wayland support, Drives/NTFS Recovery, KDE Themes, LAN Airdrop & All-in-One Studio"
+pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, LAN Airdrop & All-in-One Studio"
 arch=('x86_64' 'aarch64')
 url="https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
 license=('MIT' 'Apache-2.0')
@@ -10,6 +10,7 @@ depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppl
 makedepends=('git' 'cargo' 'rust' 'cmake' 'ninja' 'pkgconf')
 optdepends=('udisks2: One-click USB/SD/HDD mount, unmount & ISO loop support'
             'ntfs-3g: NTFS dirty-bit recovery (ntfsfix) & FUSE read/write access'
+            'github-cli: Auto GitHub CLI sign-in & GitHub workflow integration'
             'qt6-multimedia-ffmpeg: FFmpeg multimedia backend'
             'qt6-webengine: Extended web/document codecs'
             'libreoffice-fresh: Legacy .doc/.xls/.ppt conversion')
