@@ -994,8 +994,12 @@ ApplicationWindow {
         }
         MenuSeparator {}
         MenuItem {
-            text: qsTr("'Compress' Selected to .zip")
-            onTriggered: appBridge.compress_items(root.selectedFiles.join("\n"), "")
+            text: qsTr("'Compress' Selected to .zip (Greedy Adaptive)")
+            onTriggered: appBridge.compress_items_optimal(root.selectedFiles.join("\n"), "", "zip")
+        }
+        MenuItem {
+            text: qsTr("'Compress' Optimal Lossless (.tar.zst, Lowest TBW)")
+            onTriggered: appBridge.compress_items_optimal(root.selectedFiles.join("\n"), "", "zst")
         }
         MenuItem {
             visible: root.isArchivePath(root.contextTargetPath)

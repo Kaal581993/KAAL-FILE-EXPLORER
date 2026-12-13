@@ -1,15 +1,15 @@
 # Community Launch, Registry & Search Indexing Guide
 
-Now that `v2.1.0` is published ([`releases/tag/v2.1.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
+Now that `v2.2.0` is published ([`releases/tag/v2.2.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0)) and the GitHub Pages site is live ([`kaal581993.github.io/KAAL-FILE-EXPLORER`](https://kaal581993.github.io/KAAL-FILE-EXPLORER/)), this tracks every live & pending distribution channel.
 
 ---
 
 ## 1. Live Package Repositories & Active Pull Requests
 
-- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst`)
+- **Arch Linux Pacman Repository (Live)**: [`Kaal581993/arch-repo`](https://github.com/Kaal581993/arch-repo) (`kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst`)
   ```bash
   # Direct one-shot install:
-  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst
 
   # Or subscribe to [kaal] in /etc/pacman.conf:
   printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
@@ -54,14 +54,14 @@ Now that `v2.1.0` is published ([`releases/tag/v2.1.0`](https://github.com/Kaal5
 ## 4. Targeted Launch Posts (Ready-to-Paste)
 
 ### Hacker News (`Show HN`)
-- **Title:** `Show HN: KaaL File Explorer v2.0 – Rust + Qt 6 file manager, NTFS/USB recovery, KDE themes, LAN Airdrop & Studio`
+- **Title:** `Show HN: KaaL File Explorer v2.2 – Rust + Qt 6 file manager, Greedy Zero-TBW CoW I/O, NTFS recovery & Studio`
 - **URL:** `https://github.com/Kaal581993/KAAL-FILE-EXPLORER`
 
 ### `r/rust`, `r/kde`, `r/linux`, and Lobsters
-- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v2.1.0 — Rust + Qt 6/QML file manager with HDD/USB/SD & NTFS recovery, 5-star ratings, KDE themes/plugins, LAN Airdrop & All-in-One Studio`
-- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v2.1.0 — Wayland-native Rust + Qt 6 explorer with Dolphin Split View & Service Menus, NTFS recovery, KDE color editor, expandable ribbon & All-in-One Studio`
+- **Title (`r/rust` / Lobsters):** `KaaL File Explorer v2.2.0 — Rust + Qt 6/QML file manager with Greedy Zero-TBW CoW copy (1.3 GB/s), solid .tar.zst (1.7 GB/s), NTFS recovery, GitHub ops & Studio`
+- **Title (`r/kde` / `r/linux`):** `KaaL File Explorer v2.2.0 — Wayland-native Rust + Qt 6 explorer loading 50k files in 1.91s, CoW zero-TBW copy, Dolphin Split View, NTFS recovery, KDE color editor & Studio`
 - Key highlights:
-  - Drives & Storage: Detects mounted + unmounted HDD/NVMe/USB/SD drives, fixes dirty NTFS volumes (`ntfsfix`), plus bundled diagnostic/recovery script (`scripts/drive-health-recover.sh`).
-  - Productivity & Customization: Multi-select checkboxes, 5-star ratings, item counts + Created/Modified/Edited details, KDE `.colors` + custom folder color editor, Dolphin-style dual-pane toolbar builder, expandable command ribbon, and KDE Store OCS plugin browser.
-  - Performance (`./scripts/benchmark.sh` on KDE Plasma Wayland): `~0.25%` idle CPU, `1,507 ms` cold Home load, `2,612 ms` load+settle for `50,000` files, lazy-loaded `StudioWindow.qml`.
+  - Greedy Low-TBW I/O (`--bench-io`): Zero-write Same-FS `FICLONE` CoW copy (`87 ms`, `1,311.9 MB/s`), Identical-Sync fingerprint skip (`66 ms`, `100% TBW saved`), sparse zero-hole punching (`64 ms`, `1,783.3 MB/s`), parallel solid `.tar.zst` (`29 ms`, `1,728.7 MB/s`, `3.6%` ratio, `96.4%` fewer writes), entropy-adaptive `.zip` (`62 ms`), and bounded $O(K)$ min-heap large-file scanner (`< 1 ms`).
+  - Hardware & GitHub: Mounted/unmounted HDD/NVMe/USB/SD detection, `ntfsfix -d` recovery + `scripts/drive-health-recover.sh`, and Auto GitHub Sign-In + Git/Releases/Gists integration.
+  - Wayland Performance (`./scripts/benchmark.sh`): `50,000` files loaded & settled in **`1,909 ms`** (faster than Dolphin's `2,010 ms`), lazy-loaded `StudioWindow.qml`.
   - Prebuilt binaries live for Linux (`.AppImage`, Arch `.pkg.tar.zst` + `[kaal]` pacman repo, `.deb`, `.tar.gz`), Windows (`.zip`, Scoop), and macOS (`.dmg`, Homebrew tap).

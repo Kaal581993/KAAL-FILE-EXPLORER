@@ -12,6 +12,18 @@ pub mod utils;
 mod tests {
     use super::*;
 
+    fn unique_temp_dir(prefix: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "{}_{}_{}",
+            prefix,
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ))
+    }
+
     #[test]
     fn test_config_default() {
         let config = core::AppConfig::default();
@@ -38,13 +50,7 @@ mod tests {
 
     #[test]
     fn test_zip_compress_and_extract_roundtrip() {
-        let base = std::env::temp_dir().join(format!(
-            "kaal_zip_test_{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let base = unique_temp_dir("kaal_zip_test");
         let src_dir = base.join("sample");
         std::fs::create_dir_all(&src_dir).unwrap();
         let file_a = src_dir.join("hello.txt");
@@ -58,6 +64,132 @@ mod tests {
         utils::extract_archive_to_dir(&archive, &extract_dir).unwrap();
         let restored = std::fs::read_to_string(extract_dir.join("sample/hello.txt")).unwrap();
         assert_eq!(restored, "kaal v2.0.0");
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_entropy_probe_and_greedy_zip() {
+        let base = unique_temp_dir("kaal_greedy_zip_test");
+        let src_dir = base.join("mix");
+        std::fs::create_dir_all(&src_dir).unwrap();
+
+        // Low-entropy structured text
+        let text_file = src_dir.join("logs.csv");
+        let text_payload = "timestamp,level,service,message\n".repeat(4000);
+        std::fs::write(&text_file, text_payload.as_bytes()).unwrap();
+
+        // Pseudo-random incompressible bytes (LCG deterministic 256-value spread)
+        let bin_file = src_dir.join("random.bin");
+        let mut x: u64 = 0x1234_5678_9abc_def0;
+        let mut random_bytes = vec![0u8; 64 * 1024];
+        for b in &mut random_bytes {
+            x = x
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            *b = (x >> 56) as u8;
+        }
+        std::fs::write(&bin_file, &random_bytes).unwrap();
+
+        let h_text = utils::estimate_shannon_entropy(&text_file);
+        let h_bin = utils::estimate_shannon_entropy(&bin_file);
+        assert!(h_text < 5.0, "expected low entropy for CSV, got {}", h_text);
+        assert!(
+            h_bin > 7.5,
+            "expected high entropy for random bytes, got {}",
+            h_bin
+        );
+
+        let zip_path = base.join("greedy.zip");
+        let stats = utils::compress_paths_to_zip_with_stats(&[src_dir], &zip_path).unwrap();
+        assert_eq!(stats.compressed_count, 1);
+        assert_eq!(stats.stored_count, 1);
+        assert!(stats.output_bytes < stats.input_bytes);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_optimal_zst_solid_roundtrip() {
+        let base = unique_temp_dir("kaal_zst_test");
+        let src_dir = base.join("logs_pack");
+        std::fs::create_dir_all(&src_dir).unwrap();
+
+        let template =
+            "INFO [kaal::fs] copy_file_range reflink zero-TBW check ok=true\n".repeat(1500);
+        for idx in 0..8 {
+            let p = src_dir.join(format!("service_{:02}.log", idx));
+            std::fs::write(&p, format!("HOST=node-{}\n{}", idx, template)).unwrap();
+        }
+
+        let zst_path = base.join("bundle.tar.zst");
+        let stats = utils::compress_paths_optimal_zst(&[src_dir], &zst_path).unwrap();
+        assert!(zst_path.is_file());
+        assert!(
+            stats.ratio_pct < 5.0,
+            "expected high solid ratio, got {}%",
+            stats.ratio_pct
+        );
+        assert!(stats.tbw_saved_bytes > stats.output_bytes);
+
+        let extract_dir = base.join("out");
+        utils::extract_archive_to_dir(&zst_path, &extract_dir).unwrap();
+        let restored =
+            std::fs::read_to_string(extract_dir.join("logs_pack/service_03.log")).unwrap();
+        assert!(restored.starts_with("HOST=node-3\nINFO [kaal::fs]"));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_low_tbw_write_if_changed_and_identical_skip() {
+        let base = unique_temp_dir("kaal_tbw_test");
+        let cfg = base.join("config.toml");
+        assert!(utils::write_if_changed(&cfg, b"alpha=1\n").unwrap());
+        assert!(!utils::write_if_changed(&cfg, b"alpha=1\n").unwrap());
+        assert!(utils::write_if_changed(&cfg, b"alpha=2\n").unwrap());
+
+        let src_dir = base.join("src");
+        let dst_dir = base.join("dst");
+        std::fs::create_dir_all(&src_dir).unwrap();
+        for i in 0..6 {
+            std::fs::write(
+                src_dir.join(format!("f{}.txt", i)),
+                vec![b'A' + i as u8; 4096],
+            )
+            .unwrap();
+        }
+        // Sparse zero-padded file (>=256KB)
+        let sparse_src = src_dir.join("sparse.img");
+        let mut sparse_data = vec![0u8; 512 * 1024];
+        sparse_data[512 * 1024 - 16..].fill(0x5A);
+        std::fs::write(&sparse_src, &sparse_data).unwrap();
+
+        let first = fs::copy_batch_greedy_sync(&[src_dir.clone()], &dst_dir, true).unwrap();
+        assert_eq!(first.files_reflinked + first.files_copied, 7);
+
+        let second = fs::copy_batch_greedy_sync(&[src_dir], &dst_dir, true).unwrap();
+        assert_eq!(second.files_skipped_identical, 7);
+        assert_eq!(second.bytes_written_tbw, 0);
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_large_files_min_heap_top_k() {
+        let base = unique_temp_dir("kaal_heap_test");
+        std::fs::create_dir_all(&base).unwrap();
+        for mb in [1usize, 3, 2, 5, 4] {
+            std::fs::write(
+                base.join(format!("blob_{}m.bin", mb)),
+                vec![0u8; mb * 1024 * 1024],
+            )
+            .unwrap();
+        }
+        let top2 = tools::scan_large_files(&base, 1, 2);
+        assert_eq!(top2.len(), 2);
+        assert_eq!(top2[0].name, "blob_5m.bin");
+        assert_eq!(top2[1].name, "blob_4m.bin");
 
         let _ = std::fs::remove_dir_all(&base);
     }

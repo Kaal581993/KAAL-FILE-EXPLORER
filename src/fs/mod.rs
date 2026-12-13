@@ -6,8 +6,10 @@ use anyhow::{Context, Result};
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashMap;
 use std::fs::Metadata;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Instant;
 use tokio::sync::{mpsc, RwLock};
 use tokio::time::{interval, Duration};
 use tracing::warn;
@@ -31,6 +33,343 @@ pub enum FsEvent {
     Error(String),
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct CopyBatchStats {
+    pub files_copied: usize,
+    pub files_reflinked: usize,
+    pub files_skipped_identical: usize,
+    pub bytes_logical: u64,
+    pub bytes_written_tbw: u64,
+    pub sparse_zero_bytes_skipped: u64,
+    pub elapsed_ms: u64,
+}
+
+#[cfg(target_os = "linux")]
+unsafe extern "C" {
+    fn ioctl(fd: std::ffi::c_int, request: std::ffi::c_ulong, ...) -> std::ffi::c_int;
+    fn posix_fadvise(
+        fd: std::ffi::c_int,
+        offset: i64,
+        len: i64,
+        advice: std::ffi::c_int,
+    ) -> std::ffi::c_int;
+}
+
+/// Attempt zero-TBW copy-on-write extent cloning (Linux Btrfs/XFS/bcachefs FICLONE).
+#[cfg(target_os = "linux")]
+fn try_cow_clone_sync(src: &Path, dst: &Path) -> std::io::Result<bool> {
+    use std::os::unix::io::AsRawFd;
+    const FICLONE: std::ffi::c_ulong = 0x4004_9409;
+
+    let src_file = std::fs::File::open(src)?;
+    if let Some(parent) = dst.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    let dst_file = std::fs::File::create(dst)?;
+    let rc = unsafe { ioctl(dst_file.as_raw_fd(), FICLONE, src_file.as_raw_fd()) };
+    if rc == 0 {
+        if let Ok(mtime) = src_file.metadata().and_then(|m| m.modified()) {
+            let _ = dst_file.set_modified(mtime);
+        }
+        return Ok(true);
+    }
+    // Remove empty placeholder created when FICLONE isn't supported (EXDEV / EOPNOTSUPP)
+    drop(dst_file);
+    let _ = std::fs::remove_file(dst);
+    Ok(false)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn try_cow_clone_sync(_src: &Path, _dst: &Path) -> std::io::Result<bool> {
+    Ok(false)
+}
+
+#[cfg(target_os = "linux")]
+fn drop_page_cache(file: &std::fs::File) {
+    use std::os::unix::io::AsRawFd;
+    const POSIX_FADV_DONTNEED: std::ffi::c_int = 4;
+    unsafe {
+        let _ = posix_fadvise(file.as_raw_fd(), 0, 0, POSIX_FADV_DONTNEED);
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn drop_page_cache(_file: &std::fs::File) {}
+
+/// Fast low-TBW equality check before overwriting an existing file.
+/// Verifies size, modified timestamp, and 3-window content probes (head, middle, tail).
+pub fn files_are_identical_fast(src: &Path, dst: &Path) -> bool {
+    let (Ok(sm), Ok(dm)) = (std::fs::metadata(src), std::fs::metadata(dst)) else {
+        return false;
+    };
+    if !sm.is_file() || !dm.is_file() || sm.len() != dm.len() {
+        return false;
+    }
+    if let (Ok(st), Ok(dt)) = (sm.modified(), dm.modified()) {
+        let diff = st
+            .duration_since(dt)
+            .or_else(|_| dt.duration_since(st))
+            .map(|d| d.as_secs())
+            .unwrap_or(u64::MAX);
+        if diff > 1 {
+            return false;
+        }
+    }
+    let len = sm.len();
+    if len == 0 {
+        return true;
+    }
+
+    let (Ok(mut sf), Ok(mut df)) = (std::fs::File::open(src), std::fs::File::open(dst)) else {
+        return false;
+    };
+
+    let sample = 64 * 1024;
+    let mut sb = vec![0u8; sample];
+    let mut db = vec![0u8; sample];
+
+    let offsets: Vec<u64> = if len <= (sample as u64) * 3 {
+        let mut v = Vec::new();
+        let mut off = 0u64;
+        while off < len {
+            v.push(off);
+            off += sample as u64;
+        }
+        v
+    } else {
+        vec![0, len / 2, len.saturating_sub(sample as u64)]
+    };
+
+    for off in offsets {
+        if sf.seek(SeekFrom::Start(off)).is_err() || df.seek(SeekFrom::Start(off)).is_err() {
+            return false;
+        }
+        let Ok(sn) = sf.read(&mut sb) else {
+            return false;
+        };
+        if df.read_exact(&mut db[..sn]).is_err() {
+            return false;
+        }
+        if sb[..sn] != db[..sn] {
+            return false;
+        }
+    }
+
+    true
+}
+
+#[inline]
+fn is_all_zero_fast(buf: &[u8]) -> bool {
+    let (prefix, aligned, suffix) = unsafe { buf.align_to::<u64>() };
+    prefix.iter().all(|&b| b == 0)
+        && aligned.iter().all(|&w| w == 0)
+        && suffix.iter().all(|&b| b == 0)
+}
+
+/// Low-TBW file copy helper:
+/// 1. Skips write if identical target exists (0 TBW).
+/// 2. Tries zero-TBW CoW reflink via `FICLONE` on Linux Btrfs/XFS (0 TBW).
+/// 3. For dense files without holes, invokes `std::fs::copy` (`copy_file_range` kernel zero-copy).
+/// 4. For sparse / zero-padded files, punches holes via `seek` + `set_len` to cut NAND writes.
+pub fn copy_file_low_tbw_sync(
+    src: &Path,
+    dst: &Path,
+    skip_identical: bool,
+) -> Result<(u64, u64, bool, bool, u64)> {
+    let src_meta = std::fs::metadata(src)
+        .with_context(|| format!("Failed to stat source {}", src.display()))?;
+    let total_size = src_meta.len();
+
+    if skip_identical && files_are_identical_fast(src, dst) {
+        return Ok((total_size, 0, false, true, 0));
+    }
+
+    if let Some(parent) = dst.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+
+    // Tier 1: Zero-TBW CoW Reflink (Btrfs / XFS / bcachefs)
+    if let Ok(true) = try_cow_clone_sync(src, dst) {
+        return Ok((total_size, 0, true, false, 0));
+    }
+
+    // Tier 2: Check sparse sample in first 64 KiB on >= 256 KiB files to avoid unnecessary passes
+    let mut probe = [0u8; 64 * 1024];
+    let probe_zeros = if total_size >= 256 * 1024 {
+        if let Ok(mut sf) = std::fs::File::open(src) {
+            if let Ok(n) = sf.read(&mut probe) {
+                n >= 64 * 1024 && is_all_zero_fast(&probe[..n])
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    } else {
+        false
+    };
+
+    if !probe_zeros {
+        // Tier 2A: Dense file kernel zero-copy (`copy_file_range` on Linux)
+        let written = std::fs::copy(src, dst)?;
+        if let Ok(mtime) = src_meta.modified() {
+            if let Ok(df) = std::fs::OpenOptions::new().write(true).open(dst) {
+                let _ = df.set_modified(mtime);
+                if total_size >= 4 * 1024 * 1024 {
+                    drop_page_cache(&df);
+                }
+            }
+        }
+        return Ok((total_size, written, false, false, 0));
+    }
+
+    // Tier 2B: Sparse-hole punch streaming (4 MiB buffer, skips 64 KiB all-zero chunks)
+    let mut src_file = std::fs::File::open(src)?;
+    let mut dst_file = std::fs::File::create(dst)?;
+    let mut buf = vec![0u8; 4 * 1024 * 1024];
+    let mut written = 0u64;
+    let mut sparse_skipped = 0u64;
+    let mut pending_seek = 0i64;
+    let chunk_size = 64 * 1024;
+
+    loop {
+        let n = src_file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        let mut off = 0usize;
+        while off < n {
+            let end = (off + chunk_size).min(n);
+            let slice = &buf[off..end];
+            if slice.len() == chunk_size && is_all_zero_fast(slice) {
+                pending_seek += slice.len() as i64;
+                sparse_skipped += slice.len() as u64;
+            } else {
+                if pending_seek > 0 {
+                    dst_file.seek(SeekFrom::Current(pending_seek))?;
+                    pending_seek = 0;
+                }
+                dst_file.write_all(slice)?;
+                written += slice.len() as u64;
+            }
+            off = end;
+        }
+    }
+
+    dst_file.set_len(total_size)?;
+    if let Ok(mtime) = src_meta.modified() {
+        let _ = dst_file.set_modified(mtime);
+    }
+    if total_size >= 4 * 1024 * 1024 {
+        drop_page_cache(&src_file);
+        drop_page_cache(&dst_file);
+    }
+
+    Ok((total_size, written, false, false, sparse_skipped))
+}
+
+#[derive(Debug, Clone)]
+struct CopyWorkItem {
+    src: PathBuf,
+    dst: PathBuf,
+    parent_key: PathBuf,
+    size: u64,
+}
+
+/// High-volume greedy batch copier:
+/// - Topologically creates directories once upfront.
+/// - Greedily orders files by `(parent_dir, size ascending)` (SJF + directory locality)
+///   to minimize dentry cache thrash and average completion latency.
+/// - Leverages CoW reflinks, identical-file skip, sparse hole punching, and kernel zero-copy.
+pub fn copy_batch_greedy_sync(
+    sources: &[PathBuf],
+    dst_root: &Path,
+    skip_identical: bool,
+) -> Result<CopyBatchStats> {
+    let t0 = Instant::now();
+    std::fs::create_dir_all(dst_root)?;
+
+    let mut dirs_to_create = Vec::new();
+    let mut work_items = Vec::new();
+
+    for src in sources {
+        if !src.exists() {
+            continue;
+        }
+        let Some(root_name) = src.file_name() else {
+            continue;
+        };
+        let target_base = dst_root.join(root_name);
+        if src.is_dir() {
+            for entry in walkdir::WalkDir::new(src)
+                .into_iter()
+                .filter_map(|e| e.ok())
+            {
+                let rel = entry.path().strip_prefix(src).unwrap_or(Path::new(""));
+                let out_path = if rel.as_os_str().is_empty() {
+                    target_base.clone()
+                } else {
+                    target_base.join(rel)
+                };
+                if entry.file_type().is_dir() {
+                    dirs_to_create.push(out_path);
+                } else if entry.file_type().is_file() {
+                    let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                    let parent_key = out_path.parent().map(Path::to_path_buf).unwrap_or_default();
+                    work_items.push(CopyWorkItem {
+                        src: entry.path().to_path_buf(),
+                        dst: out_path,
+                        parent_key,
+                        size,
+                    });
+                }
+            }
+        } else if src.is_file() {
+            let size = std::fs::metadata(src).map(|m| m.len()).unwrap_or(0);
+            work_items.push(CopyWorkItem {
+                src: src.clone(),
+                dst: target_base,
+                parent_key: dst_root.to_path_buf(),
+                size,
+            });
+        }
+    }
+
+    for d in dirs_to_create {
+        std::fs::create_dir_all(d)?;
+    }
+
+    // Greedy SJF + directory locality scheduling
+    work_items.sort_by(|a, b| {
+        a.parent_key
+            .cmp(&b.parent_key)
+            .then_with(|| a.size.cmp(&b.size))
+    });
+
+    let mut stats = CopyBatchStats::default();
+    for item in work_items {
+        let (logical, written, reflinked, skipped, sparse_skipped) =
+            copy_file_low_tbw_sync(&item.src, &item.dst, skip_identical)?;
+        stats.bytes_logical += logical;
+        stats.bytes_written_tbw += written;
+        stats.sparse_zero_bytes_skipped += sparse_skipped;
+        if skipped {
+            stats.files_skipped_identical += 1;
+        } else if reflinked {
+            stats.files_reflinked += 1;
+        } else {
+            stats.files_copied += 1;
+        }
+    }
+
+    stats.elapsed_ms = t0.elapsed().as_millis() as u64;
+    Ok(stats)
+}
+
 impl FileSystem {
     pub async fn new(config: &AppConfig) -> Result<Self> {
         let (tx, rx) = mpsc::unbounded_channel();
@@ -46,60 +385,81 @@ impl FileSystem {
     }
 
     pub async fn read_dir(&self, path: &Path) -> Result<Vec<FileEntry>> {
-        self.read_dir_with_options(path, self.config.general.show_hidden_files).await
+        self.read_dir_with_options(path, self.config.general.show_hidden_files)
+            .await
     }
 
-    pub async fn read_dir_with_options(&self, path: &Path, show_hidden: bool) -> Result<Vec<FileEntry>> {
-        let mut entries = Vec::new();
-        let mut dir = tokio::fs::read_dir(path).await?;
+    /// High-throughput directory scanner: runs inside `spawn_blocking` using kernel
+    /// `getdents64` `file_type()` directly to eliminate duplicate `lstat` syscalls.
+    pub async fn read_dir_unsorted(
+        &self,
+        path: &Path,
+        show_hidden: bool,
+    ) -> Result<Vec<FileEntry>> {
+        let target = path.to_path_buf();
+        tokio::task::spawn_blocking(move || read_dir_unsorted_sync(&target, show_hidden))
+            .await
+            .context("Directory scan task panicked")?
+    }
 
-        while let Some(entry) = dir.next_entry().await? {
-            let path = entry.path();
+    pub async fn read_dir_with_options(
+        &self,
+        path: &Path,
+        show_hidden: bool,
+    ) -> Result<Vec<FileEntry>> {
+        let mut entries = self.read_dir_unsorted(path, show_hidden).await?;
 
-            if !show_hidden && is_hidden(&path) {
-                continue;
-            }
-
-            let metadata = match tokio::fs::metadata(&path).await {
-                Ok(m) => m,
-                Err(_) => match tokio::fs::symlink_metadata(&path).await {
-                    Ok(m) => m,
-                    Err(_) => continue,
-                },
-            };
-
-            if let Ok(file_entry) = FileEntry::from_metadata(&path, metadata).await {
-                entries.push(file_entry);
-            }
-        }
-
-        // Sort according to config
-        let descending = matches!(self.config.general.default_sort.order, crate::core::SortOrder::Descending);
+        let descending = matches!(
+            self.config.general.default_sort.order,
+            crate::core::SortOrder::Descending
+        );
         let dirs_first = self.config.general.default_sort.directories_first;
         let sort_field = self.config.general.default_sort.field.clone();
 
-        entries.sort_by(|a, b| {
-            if dirs_first {
-                match (a.is_dir, b.is_dir) {
-                    (true, false) => return std::cmp::Ordering::Less,
-                    (false, true) => return std::cmp::Ordering::Greater,
-                    _ => {}
+        if matches!(sort_field, crate::core::SortField::Name) {
+            entries.sort_by_cached_key(|e| {
+                let tier = if dirs_first {
+                    if e.is_dir {
+                        0u8
+                    } else {
+                        1u8
+                    }
+                } else {
+                    0u8
+                };
+                (tier, e.name.to_lowercase())
+            });
+            if descending {
+                if dirs_first {
+                    let split = entries.partition_point(|e| e.is_dir);
+                    entries[..split].reverse();
+                    entries[split..].reverse();
+                } else {
+                    entries.reverse();
                 }
             }
-
-            let cmp = match sort_field {
-                crate::core::SortField::Name => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                crate::core::SortField::Size => a.size.cmp(&b.size),
-                crate::core::SortField::Modified => a.modified.cmp(&b.modified),
-                crate::core::SortField::Type => a.file_type.cmp(&b.file_type),
-            };
-
-            if descending {
-                cmp.reverse()
-            } else {
-                cmp
-            }
-        });
+        } else {
+            entries.sort_by(|a, b| {
+                if dirs_first && a.is_dir != b.is_dir {
+                    return if a.is_dir {
+                        std::cmp::Ordering::Less
+                    } else {
+                        std::cmp::Ordering::Greater
+                    };
+                }
+                let cmp = match sort_field {
+                    crate::core::SortField::Size => a.size.cmp(&b.size),
+                    crate::core::SortField::Modified => a.modified.cmp(&b.modified),
+                    crate::core::SortField::Type => a.file_type.cmp(&b.file_type),
+                    crate::core::SortField::Name => std::cmp::Ordering::Equal,
+                };
+                if descending {
+                    cmp.reverse()
+                } else {
+                    cmp
+                }
+            });
+        }
 
         Ok(entries)
     }
@@ -126,7 +486,12 @@ impl FileSystem {
         Ok(FileMetadata::from_std(metadata, path))
     }
 
-    pub async fn copy(&self, src: &Path, dst: &Path, progress_tx: Option<mpsc::Sender<CopyProgress>>) -> Result<()> {
+    pub async fn copy(
+        &self,
+        src: &Path,
+        dst: &Path,
+        progress_tx: Option<mpsc::Sender<CopyProgress>>,
+    ) -> Result<()> {
         if src.is_dir() {
             self.copy_dir_recursive(src, dst, progress_tx).await
         } else {
@@ -134,12 +499,54 @@ impl FileSystem {
         }
     }
 
-    async fn copy_file(&self, src: &Path, dst: &Path, progress_tx: Option<mpsc::Sender<CopyProgress>>) -> Result<()> {
+    pub async fn copy_batch_greedy(
+        &self,
+        sources: Vec<PathBuf>,
+        dst_root: PathBuf,
+        skip_identical: bool,
+    ) -> Result<CopyBatchStats> {
+        tokio::task::spawn_blocking(move || {
+            copy_batch_greedy_sync(&sources, &dst_root, skip_identical)
+        })
+        .await
+        .context("Greedy copy task panicked")?
+    }
+
+    async fn copy_file(
+        &self,
+        src: &Path,
+        dst: &Path,
+        progress_tx: Option<mpsc::Sender<CopyProgress>>,
+    ) -> Result<()> {
+        if progress_tx.is_none() {
+            let s = src.to_path_buf();
+            let d = dst.to_path_buf();
+            return tokio::task::spawn_blocking(move || {
+                copy_file_low_tbw_sync(&s, &d, false).map(|_| ())
+            })
+            .await
+            .context("Copy task panicked")?;
+        }
+
+        // Fast reflink check first even when progress tracker is provided
+        if let Ok(true) = try_cow_clone_sync(src, dst) {
+            let total_size = tokio::fs::metadata(src).await.map(|m| m.len()).unwrap_or(0);
+            if let Some(ref tx) = progress_tx {
+                let _ = tx
+                    .send(CopyProgress {
+                        copied: total_size,
+                        total: total_size,
+                    })
+                    .await;
+            }
+            return Ok(());
+        }
+
         let mut src_file = tokio::fs::File::open(src).await?;
         let mut dst_file = tokio::fs::File::create(dst).await?;
         let total_size = src_file.metadata().await?.len();
         let mut copied = 0u64;
-        let mut buffer = vec![0u8; 1024 * 1024]; // 1MB buffer
+        let mut buffer = vec![0u8; 4 * 1024 * 1024]; // 4MB aligned buffer
 
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -152,7 +559,12 @@ impl FileSystem {
             copied += n as u64;
 
             if let Some(ref tx) = progress_tx {
-                let _ = tx.send(CopyProgress { copied, total: total_size }).await;
+                let _ = tx
+                    .send(CopyProgress {
+                        copied,
+                        total: total_size,
+                    })
+                    .await;
             }
         }
 
@@ -160,7 +572,12 @@ impl FileSystem {
         Ok(())
     }
 
-    async fn copy_dir_recursive(&self, src: &Path, dst: &Path, progress_tx: Option<mpsc::Sender<CopyProgress>>) -> Result<()> {
+    async fn copy_dir_recursive(
+        &self,
+        src: &Path,
+        dst: &Path,
+        progress_tx: Option<mpsc::Sender<CopyProgress>>,
+    ) -> Result<()> {
         tokio::fs::create_dir_all(dst).await?;
         let mut entries = tokio::fs::read_dir(src).await?;
 
@@ -170,9 +587,11 @@ impl FileSystem {
 
             if src_path.is_dir() {
                 // Use Box::pin to avoid infinite recursion in async fn
-                Box::pin(self.copy_dir_recursive(&src_path, &dst_path, progress_tx.clone())).await?;
+                Box::pin(self.copy_dir_recursive(&src_path, &dst_path, progress_tx.clone()))
+                    .await?;
             } else {
-                self.copy_file(&src_path, &dst_path, progress_tx.clone()).await?;
+                self.copy_file(&src_path, &dst_path, progress_tx.clone())
+                    .await?;
             }
         }
 
@@ -217,15 +636,8 @@ impl FileSystem {
             tokio::fs::create_dir_all(&files_dir).await?;
             tokio::fs::create_dir_all(&info_dir).await?;
 
-            let orig_name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("item");
-            let unique = format!(
-                "{}_{}",
-                chrono::Utc::now().timestamp_millis(),
-                orig_name
-            );
+            let orig_name = path.file_name().and_then(|n| n.to_str()).unwrap_or("item");
+            let unique = format!("{}_{}", chrono::Utc::now().timestamp_millis(), orig_name);
             let dst = files_dir.join(&unique);
             let info_path = info_dir.join(format!("{}.trashinfo", unique));
             let deletion_date = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S");
@@ -248,7 +660,9 @@ impl FileSystem {
     }
 
     pub async fn create_dir(&self, path: &Path) -> Result<()> {
-        tokio::fs::create_dir_all(path).await.context("Failed to create directory")
+        tokio::fs::create_dir_all(path)
+            .await
+            .context("Failed to create directory")
     }
 
     pub async fn watch(&mut self, path: &Path) -> Result<()> {
@@ -292,6 +706,46 @@ impl FileSystem {
     }
 }
 
+fn read_dir_unsorted_sync(path: &Path, show_hidden: bool) -> Result<Vec<FileEntry>> {
+    let mut entries = Vec::new();
+    let rd = std::fs::read_dir(path)?;
+
+    for entry in rd.flatten() {
+        let fname_os = entry.file_name();
+        let fname = fname_os.to_string_lossy();
+        if !show_hidden && fname.starts_with('.') {
+            continue;
+        }
+
+        let entry_path = entry.path();
+        let is_symlink = entry.file_type().map(|ft| ft.is_symlink()).unwrap_or(false);
+
+        let metadata = if is_symlink {
+            match std::fs::metadata(&entry_path) {
+                Ok(m) => m,
+                Err(_) => match std::fs::symlink_metadata(&entry_path) {
+                    Ok(m) => m,
+                    Err(_) => continue,
+                },
+            }
+        } else {
+            match entry.metadata() {
+                Ok(m) => m,
+                Err(_) => continue,
+            }
+        };
+
+        entries.push(FileEntry::from_sync_metadata(
+            &entry_path,
+            &fname,
+            metadata,
+            is_symlink,
+        ));
+    }
+
+    Ok(entries)
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FileEntry {
     pub name: String,
@@ -318,29 +772,23 @@ fn system_time_to_unix(t: std::io::Result<std::time::SystemTime>) -> i64 {
 }
 
 impl FileEntry {
-    async fn from_metadata(path: &Path, metadata: Metadata) -> Result<Self> {
-        let name = path.file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("")
-            .to_string();
-
-        let is_symlink = tokio::fs::symlink_metadata(path)
-            .await
-            .map(|m| m.file_type().is_symlink())
-            .unwrap_or(metadata.is_symlink());
-
-        let file_type = if metadata.is_dir() {
+    fn from_sync_metadata(path: &Path, name: &str, metadata: Metadata, is_symlink: bool) -> Self {
+        let is_dir = metadata.is_dir();
+        let file_type = if is_dir {
             "directory"
         } else if is_symlink {
             "symlink"
         } else {
             "file"
-        }.to_string();
+        }
+        .to_string();
 
-        let mime_type = if metadata.is_dir() {
+        let mime_type = if is_dir {
             "inode/directory".to_string()
         } else {
-            mime_guess::from_path(path).first_or_octet_stream().to_string()
+            mime_guess::from_path(path)
+                .first_or_octet_stream()
+                .to_string()
         };
 
         #[cfg(unix)]
@@ -359,14 +807,14 @@ impl FileEntry {
         #[cfg(not(unix))]
         let (owner, group) = ("user".to_string(), "group".to_string());
 
-        Ok(Self {
-            name,
+        Self {
+            name: name.to_string(),
             path: path.to_string_lossy().to_string(),
             size: metadata.len(),
             modified: system_time_to_unix(metadata.modified()),
             accessed: system_time_to_unix(metadata.accessed()),
             created: system_time_to_unix(metadata.created()),
-            is_dir: metadata.is_dir(),
+            is_dir,
             is_symlink,
             file_type,
             mime_type,
@@ -374,7 +822,7 @@ impl FileEntry {
             owner,
             group,
             extended_attrs: HashMap::new(),
-        })
+        }
     }
 }
 
@@ -427,18 +875,11 @@ pub struct CopyProgress {
     pub total: u64,
 }
 
-fn is_hidden(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .map(|n| n.starts_with('.'))
-        .unwrap_or(false)
-}
-
 // ============================================================================
 // SD Card Health Monitor
 // ============================================================================
 
-use sysinfo::{System, Disks};
+use sysinfo::{Disks, System};
 
 pub struct SdHealthMonitor {
     system: System,
@@ -585,7 +1026,10 @@ impl SdHealthMonitor {
             devices.push(info);
         }
 
-        self.devices = devices.iter().map(|d| (d.mount_point.clone(), d.clone())).collect();
+        self.devices = devices
+            .iter()
+            .map(|d| (d.mount_point.clone(), d.clone()))
+            .collect();
         Ok(devices)
     }
 
@@ -649,11 +1093,17 @@ impl SdHealthMonitor {
             multi_zone_error_rate: None,
         };
 
-        if let Some(ata_attrs) = json.get("ata_smart_attributes").and_then(|v| v.get("table")) {
+        if let Some(ata_attrs) = json
+            .get("ata_smart_attributes")
+            .and_then(|v| v.get("table"))
+        {
             if let Some(attrs) = ata_attrs.as_array() {
                 for attr in attrs {
                     let id = attr.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
-                    let raw = attr.get("raw").and_then(|v| v.get("value")).and_then(|v| v.as_u64());
+                    let raw = attr
+                        .get("raw")
+                        .and_then(|v| v.get("value"))
+                        .and_then(|v| v.as_u64());
 
                     match id {
                         1 => smart.raw_read_error_rate = raw,
@@ -761,7 +1211,9 @@ impl SdHealthMonitor {
         }
 
         // Estimate wear level for SD cards (based on erase cycles)
-        let wear_level = if let (Some(_power_on), Some(writes)) = (smart.power_on_hours, smart.high_fly_writes) {
+        let wear_level = if let (Some(_power_on), Some(writes)) =
+            (smart.power_on_hours, smart.high_fly_writes)
+        {
             Some(((writes as f64 / 10000.0).min(100.0)) as u8)
         } else {
             None

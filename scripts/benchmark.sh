@@ -138,4 +138,6 @@ fi
 
 rm -rf "$BENCH_DIR" /tmp/kaal_bench_*.log /tmp/dolphin_bench_*.log
 echo ""
+"$KAAL_BIN" --bench-io
+echo ""
 echo "Benchmark completed cleanly."

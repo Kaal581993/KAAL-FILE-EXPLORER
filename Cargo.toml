@@ -1,6 +1,6 @@
 [package]
 name = "kaaal-file-explorer"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2021"
 description = "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Studio built with Rust and Qt 6/QML"
 license = "MIT OR Apache-2.0"
@@ -88,6 +88,8 @@ image = { version = "0.24", features = ["png", "jpeg", "gif", "bmp", "ico", "tif
 # Compression
 flate2 = "1.0"
 zip = "0.6"
+tar = "0.4"
+zstd = { version = "0.11", features = ["zstdmt"] }
 
 # TBW: Add more dependencies as needed
 # - thumbnails generation (ffmpeg, poppler for PDF)

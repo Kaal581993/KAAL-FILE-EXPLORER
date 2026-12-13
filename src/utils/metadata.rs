@@ -88,7 +88,7 @@ impl MetadataStore {
                     map_hex_to_kde_folder_icon(hex_color).to_string()
                 };
                 let content = format!("[Desktop Entry]\nIcon={}\n", icon_val);
-                let _ = std::fs::write(&dot_dir, content);
+                let _ = crate::utils::write_if_changed(&dot_dir, content.as_bytes());
             }
         }
         Ok(())
@@ -107,11 +107,8 @@ impl MetadataStore {
     }
 
     pub fn save(&self) -> Result<()> {
-        if let Some(parent) = self.store_path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
         let json = serde_json::to_string_pretty(&self.entries)?;
-        std::fs::write(&self.store_path, json)?;
+        crate::utils::write_if_changed(&self.store_path, json.as_bytes())?;
         Ok(())
     }
 }
@@ -140,13 +137,16 @@ pub fn fast_dir_item_count(path: &Path) -> Option<usize> {
 pub fn find_folder_preview_image(path: &Path) -> Option<String> {
     let rd = std::fs::read_dir(path).ok()?;
     for entry in rd.take(24).flatten() {
+        if let Ok(ft) = entry.file_type() {
+            if !ft.is_file() {
+                continue;
+            }
+        }
         let p = entry.path();
-        if p.is_file() {
-            if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
-                let low = ext.to_lowercase();
-                if matches!(low.as_str(), "png" | "jpg" | "jpeg" | "webp") {
-                    return Some(format!("file://{}", p.to_string_lossy()));
-                }
+        if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+            let low = ext.to_lowercase();
+            if matches!(low.as_str(), "png" | "jpg" | "jpeg" | "webp") {
+                return Some(format!("file://{}", p.to_string_lossy()));
             }
         }
     }

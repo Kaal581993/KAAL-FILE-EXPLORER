@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(kaaal-file-explorer
-    VERSION 2.1.0
+    VERSION 2.2.0
     LANGUAGES CXX
     DESCRIPTION "Universal Linux File Explorer with LAN Airdrop"
 )

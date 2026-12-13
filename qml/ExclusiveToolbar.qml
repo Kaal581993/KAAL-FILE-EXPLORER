@@ -92,14 +92,27 @@ Rectangle {
                 color: theme ? theme.borderColor : "#353945"
             }
 
-            ScrollView {
+            Flickable {
+                id: stripFlick
                 Layout.fillWidth: true
                 Layout.preferredHeight: 34
                 clip: true
-                ScrollBar.vertical.policy: ScrollBar.AlwaysOff
-                ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+                contentWidth: stripRow.implicitWidth
+                contentHeight: height
+                flickableDirection: Flickable.HorizontalFlick
+                boundsBehavior: Flickable.StopAtBounds
+
+                WheelHandler {
+                    onWheel: function(event) {
+                        var delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+                        var maxX = Math.max(0, stripFlick.contentWidth - stripFlick.width)
+                        stripFlick.contentX = Math.max(0, Math.min(maxX, stripFlick.contentX - delta * 0.6))
+                        event.accepted = true
+                    }
+                }
 
                 RowLayout {
+                    id: stripRow
                     spacing: 4
                     height: 34
 

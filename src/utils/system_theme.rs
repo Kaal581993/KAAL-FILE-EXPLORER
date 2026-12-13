@@ -26,7 +26,7 @@ impl IconResolver {
             icon_theme: info.icon_theme_name,
             is_dark: info.theme_mode == "dark",
             search_roots,
-            cache: HashMap::new(),
+            cache: HashMap::with_capacity(64),
         }
     }
 
@@ -39,23 +39,22 @@ impl IconResolver {
     }
 
     /// Resolve an icon key using either the system icon pack ("system") or built-in KaaL gradient SVGs ("kaal").
+    /// Uses direct `&str` cache lookup with zero allocation on cache hits (key cleared on theme refresh).
     pub fn resolve(&mut self, key: &str, mode: &str) -> String {
-        let fallback_qrc = map_key_to_qrc(key);
         if mode != "system" {
-            return fallback_qrc;
+            return map_key_to_qrc(key);
         }
 
-        let cache_key = format!("{}:{}", self.icon_theme, key);
-        if let Some(hit) = self.cache.get(&cache_key) {
+        if let Some(hit) = self.cache.get(key) {
             return hit.clone();
         }
 
         let candidates = map_key_to_xdg_names(key);
         let found = find_xdg_icon(&self.search_roots, &candidates)
             .map(|p| format!("file://{}", p.to_string_lossy()))
-            .unwrap_or(fallback_qrc);
+            .unwrap_or_else(|| map_key_to_qrc(key));
 
-        self.cache.insert(cache_key, found.clone());
+        self.cache.insert(key.to_string(), found.clone());
         found
     }
 }

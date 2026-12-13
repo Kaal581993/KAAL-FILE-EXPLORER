@@ -180,14 +180,24 @@ fn is_hidden_system_mount(m: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 fn detect_linux_lsblk(health_map: &HashMap<String, String>) -> Result<Vec<DrivePartition>> {
-    let out = Command::new("lsblk")
+    let mut out = Command::new("lsblk")
         .args([
             "-J",
             "-b",
             "-o",
-            "NAME,KNAME,LABEL,FSTYPE,SIZE,FSUSED,FSAVAIL,MOUNTPOINT,TRAN,RM,HOTPLUG,MODEL,UUID,TYPE,RO",
+            "NAME,KNAME,LABEL,FSTYPE,SIZE,FSUSED,FSAVAIL,MOUNTPOINT,MOUNTPOINTS,TRAN,RM,HOTPLUG,MODEL,UUID,TYPE,RO",
         ])
         .output()?;
+    if !out.status.success() {
+        out = Command::new("lsblk")
+            .args([
+                "-J",
+                "-b",
+                "-o",
+                "NAME,KNAME,LABEL,FSTYPE,SIZE,FSUSED,FSAVAIL,MOUNTPOINT,TRAN,RM,HOTPLUG,MODEL,UUID,TYPE,RO",
+            ])
+            .output()?;
+    }
 
     if !out.status.success() {
         return Err(anyhow::anyhow!("lsblk exited non-zero"));
@@ -274,20 +284,30 @@ fn build_partition_from_node(
         format!("/dev/{}", kname)
     };
 
-    let mut mp = node.mountpoint.clone().unwrap_or_default();
-    if mp.is_empty() {
-        if let Some(mps) = &node.mountpoints {
-            for item in mps.iter().flatten() {
-                if !item.is_empty() {
-                    mp = item.clone();
-                    break;
-                }
+    let mut all_mps: Vec<String> = Vec::new();
+    if let Some(mps) = &node.mountpoints {
+        for item in mps.iter().flatten() {
+            if !item.is_empty() && !all_mps.contains(item) {
+                all_mps.push(item.clone());
             }
         }
     }
-    if !mp.is_empty() && is_hidden_system_mount(&mp) {
-        return None;
+    if let Some(single) = &node.mountpoint {
+        if !single.is_empty() && !all_mps.contains(single) {
+            all_mps.push(single.clone());
+        }
     }
+    let mp = if all_mps.is_empty() {
+        String::new()
+    } else if let Some(root) = all_mps.iter().find(|m| m.as_str() == "/") {
+        root.clone()
+    } else if let Some(home) = all_mps.iter().find(|m| m.starts_with("/home") || m.starts_with("/run/media") || m.starts_with("/mnt") || m.starts_with("/media")) {
+        home.clone()
+    } else if let Some(vis) = all_mps.iter().find(|m| !is_hidden_system_mount(m)) {
+        vis.clone()
+    } else {
+        return None;
+    };
     // Skip tiny EFI system partitions unless mounted as user root
     let size_bytes = parse_json_u64(&node.size);
     if fstype == "vfat" && size_bytes < 1_024 * 1024 * 1024 && node.label.as_deref() == Some("EFI")

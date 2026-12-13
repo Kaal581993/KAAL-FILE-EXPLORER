@@ -96,7 +96,7 @@ Rectangle {
                 model: devicesModel
                 delegate: DeviceItem {
                     width: devicesListView.width
-                    height: visible ? 48 : 0
+                    height: visible ? 50 : 0
                     visible: appBridge.auto_mount_removable || Boolean(model.isMounted)
                     name: model.name !== undefined ? model.name : ""
                     mountPoint: model.mountPoint !== undefined ? model.mountPoint : ""

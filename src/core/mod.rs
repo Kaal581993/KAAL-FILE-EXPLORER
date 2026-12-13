@@ -385,20 +385,16 @@ impl AppConfig {
     }
 
     pub async fn save(&self, path: &Path) -> Result<()> {
-        if let Some(parent) = path.parent() {
-            tokio::fs::create_dir_all(parent).await?;
-        }
         let content = toml::to_string_pretty(self)?;
-        tokio::fs::write(path, content).await?;
+        let p = path.to_path_buf();
+        tokio::task::spawn_blocking(move || crate::utils::write_if_changed(&p, content.as_bytes()))
+            .await??;
         Ok(())
     }
 
     pub fn save_sync(&self, path: &Path) -> Result<()> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
         let content = toml::to_string_pretty(self)?;
-        std::fs::write(path, content)?;
+        crate::utils::write_if_changed(path, content.as_bytes())?;
         Ok(())
     }
 }

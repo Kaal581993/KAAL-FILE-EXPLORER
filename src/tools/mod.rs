@@ -215,7 +215,14 @@ pub fn scan_cache_locations() -> Vec<CacheItem> {
         });
     }
 
-    results.sort_by(|a, b| b.size_bytes.cmp(&a.size_bytes));
+    // Greedy value-density tie-breaking: reclaim maximum bytes with lowest metadata churn
+    results.sort_by(|a, b| {
+        b.size_bytes.cmp(&a.size_bytes).then_with(|| {
+            let density_a = a.size_bytes / (a.item_count.max(1) as u64);
+            let density_b = b.size_bytes / (b.item_count.max(1) as u64);
+            density_b.cmp(&density_a)
+        })
+    });
     results.truncate(150);
     results
 }
@@ -281,10 +288,36 @@ pub fn delete_cache_paths(paths: &[String]) -> CleanupSummary {
     }
 }
 
-/// Recursively scan for large files >= min_mb megabytes.
+#[derive(Clone, Eq, PartialEq)]
+struct HeapCandidate {
+    size_bytes: u64,
+    modified_secs: i64,
+    path: PathBuf,
+}
+
+impl Ord for HeapCandidate {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.size_bytes
+            .cmp(&other.size_bytes)
+            .then_with(|| self.path.cmp(&other.path))
+    }
+}
+
+impl PartialOrd for HeapCandidate {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// Recursively scan for large files >= min_mb megabytes using a bounded greedy min-heap Top-K
+/// selector (O(N log K) time, O(K) memory; only formats strings for the final Top-K winners).
 pub fn scan_large_files(root: &Path, min_mb: u64, limit: usize) -> Vec<LargeFileItem> {
+    if limit == 0 {
+        return Vec::new();
+    }
     let min_bytes = min_mb.max(1) * 1024 * 1024;
-    let mut found = Vec::new();
+    let mut heap: std::collections::BinaryHeap<std::cmp::Reverse<HeapCandidate>> =
+        std::collections::BinaryHeap::with_capacity(limit + 1);
 
     let walker = WalkDir::new(root)
         .follow_links(false)
@@ -292,12 +325,11 @@ pub fn scan_large_files(root: &Path, min_mb: u64, limit: usize) -> Vec<LargeFile
         .filter_entry(|e| {
             let p = e.path();
             if e.depth() > 0 && e.file_type().is_dir() {
-                let s = p.to_string_lossy();
-                if s.starts_with("/proc")
-                    || s.starts_with("/sys")
-                    || s.starts_with("/dev")
-                    || s.starts_with("/run")
-                    || s == "/snap"
+                if p.starts_with("/proc")
+                    || p.starts_with("/sys")
+                    || p.starts_with("/dev")
+                    || p.starts_with("/run")
+                    || p == Path::new("/snap")
                 {
                     return false;
                 }
@@ -317,47 +349,76 @@ pub fn scan_large_files(root: &Path, min_mb: u64, limit: usize) -> Vec<LargeFile
         if len < min_bytes {
             continue;
         }
-        let p = entry.path();
-        let name = p
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("file")
-            .to_string();
-        let parent_dir = p
-            .parent()
-            .map(|d| d.to_string_lossy().to_string())
-            .unwrap_or_default();
-        let extension = p
-            .extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("-")
-            .to_lowercase();
-        let modified_text = meta
+
+        if heap.len() == limit {
+            if let Some(smallest) = heap.peek() {
+                if len <= smallest.0.size_bytes {
+                    continue;
+                }
+            }
+        }
+
+        let modified_secs = meta
             .modified()
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0))
-            .map(|dt| {
-                dt.with_timezone(&chrono::Local)
-                    .format("%Y-%m-%d %H:%M")
-                    .to_string()
-            })
-            .unwrap_or_default();
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
 
-        found.push(LargeFileItem {
-            name,
-            path: p.to_string_lossy().to_string(),
-            parent_dir,
-            extension,
+        heap.push(std::cmp::Reverse(HeapCandidate {
             size_bytes: len,
-            size_text: format_size(len),
-            modified_text,
-        });
+            modified_secs,
+            path: entry.into_path(),
+        }));
+        if heap.len() > limit {
+            heap.pop();
+        }
     }
 
-    found.sort_by(|a, b| b.size_bytes.cmp(&a.size_bytes));
-    found.truncate(limit);
-    found
+    let mut winners: Vec<HeapCandidate> = heap.into_iter().map(|r| r.0).collect();
+    winners.sort_by(|a, b| b.size_bytes.cmp(&a.size_bytes));
+
+    winners
+        .into_iter()
+        .map(|cand| {
+            let p = &cand.path;
+            let name = p
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("file")
+                .to_string();
+            let parent_dir = p
+                .parent()
+                .map(|d| d.to_string_lossy().to_string())
+                .unwrap_or_default();
+            let extension = p
+                .extension()
+                .and_then(|e| e.to_str())
+                .unwrap_or("-")
+                .to_lowercase();
+            let modified_text = if cand.modified_secs > 0 {
+                chrono::DateTime::from_timestamp(cand.modified_secs, 0)
+                    .map(|dt| {
+                        dt.with_timezone(&chrono::Local)
+                            .format("%Y-%m-%d %H:%M")
+                            .to_string()
+                    })
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
+
+            LargeFileItem {
+                name,
+                path: p.to_string_lossy().to_string(),
+                parent_dir,
+                extension,
+                size_bytes: cand.size_bytes,
+                size_text: format_size(cand.size_bytes),
+                modified_text,
+            }
+        })
+        .collect()
 }
 
 /// Scan installed and unused/orphan applications cleanly across Linux, macOS, and Windows.

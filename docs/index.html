@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KaaL File Explorer v2.1.0 — Rust + Qt 6/QML Wayland File Manager, Drives/NTFS Recovery, KDE Themes &amp; Studio</title>
-  <meta name="description" content="KaaL File Explorer (v2.1.0) is a fast native Rust + Qt 6/QML file explorer for Linux Wayland, Windows, and macOS featuring HDD/USB/SD &amp; NTFS auto-recovery, multi-select checkboxes, 5-star ratings, KDE theme &amp; folder color editor, expandable command ribbon, multi-toolbar builder, LAN Airdrop, and lazy-loaded Document/Media Studio.">
-  <meta name="keywords" content="KaaL File Explorer, Rust file manager, Qt6 QML file explorer, Wayland file manager, Dolphin alternative, NTFS recovery, KDE themes, LAN Airdrop, AppImage, Arch Linux pacman, cross-platform file explorer">
+  <title>KaaL File Explorer v2.2.0 — Rust + Qt 6/QML Wayland File Manager, Greedy Low-TBW I/O, Drives/NTFS &amp; Studio</title>
+  <meta name="description" content="KaaL File Explorer (v2.2.0) is a fast native Rust + Qt 6/QML file explorer featuring a Greedy Low-TBW High-Throughput Engine (CoW reflink copy, solid .tar.zst, adaptive .zip, sparse hole punching, min-heap scanner), HDD/USB/SD &amp; NTFS auto-recovery, Auto GitHub Sign-In, KDE themes, expandable ribbon, LAN Airdrop, and All-in-One Studio.">
+  <meta name="keywords" content="KaaL File Explorer, Rust file manager, Qt6 QML file explorer, Wayland file manager, Dolphin alternative, CoW reflink copy, low TBW, zstd compression, NTFS recovery, KDE themes, LAN Airdrop, AppImage, Arch Linux pacman">
   <link rel="canonical" href="https://kaal581993.github.io/KAAL-FILE-EXPLORER/">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
   <!-- Open Graph / Social Previews -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="KaaL File Explorer v2.1.0 — Fast Rust + Qt 6/QML File Manager &amp; Studio">
-  <meta property="og:description" content="0.25% idle CPU, 50k files in 2.6s on Wayland. Now with HDD/USB/SD &amp; NTFS auto-recovery, multi-select checkboxes, 5-star ratings, KDE themes, expandable ribbon, and All-in-One Studio.">
+  <meta property="og:title" content="KaaL File Explorer v2.2.0 — Greedy Low-TBW Engine, Rust + Qt 6/QML File Manager &amp; Studio">
+  <meta property="og:description" content="Zero-TBW CoW copy (1,311 MB/s), solid .tar.zst (1,728 MB/s, 96.4% fewer writes), 50k files in 1.91s on Wayland. With Drives/NTFS recovery, Auto GitHub Ops, KDE themes, and Studio.">
   <meta property="og:url" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/">
   <meta property="og:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="KaaL File Explorer v2.1.0 — Rust + Qt 6/QML File Manager">
-  <meta name="twitter:description" content="Native Wayland file manager with Drives/NTFS recovery, checkboxes, 5-star ratings, KDE themes, multi-toolbar builder, LAN Airdrop, and All-in-One Studio.">
+  <meta name="twitter:title" content="KaaL File Explorer v2.2.0 — Rust + Qt 6/QML File Manager">
+  <meta name="twitter:description" content="Native Wayland file manager with Greedy Low-TBW I/O engine, Drives/NTFS recovery, Auto GitHub Sign-In, KDE themes, LAN Airdrop, and All-in-One Studio.">
   <meta name="twitter:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png">
 
   <!-- Structured Data for Search Crawlers -->
@@ -28,14 +28,14 @@
     "name": "KaaL File Explorer",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Linux, Windows, macOS",
-    "softwareVersion": "2.1.0",
+    "softwareVersion": "2.2.0",
     "license": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/LICENSE",
     "url": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/",
-    "downloadUrl": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0",
+    "downloadUrl": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0",
     "codeRepository": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER",
     "programmingLanguage": ["Rust", "QML", "C++"],
     "screenshot": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png",
-    "description": "Cross-platform Wayland-native File Explorer, Drives & NTFS Recovery Manager, KDE Theme & Toolbar Studio, LAN Airdrop & All-in-One Media/Document Studio built with Rust and Qt 6/QML."
+    "description": "Cross-platform Wayland-native File Explorer with Greedy Low-TBW High-Throughput I/O Engine, Drives & NTFS Recovery Manager, Auto GitHub Operations, KDE Theme & Toolbar Studio, LAN Airdrop & All-in-One Media/Document Studio built with Rust and Qt 6/QML."
   }
   </script>
 
@@ -93,7 +93,7 @@
       width: 100%; border-radius: 14px; border: 1px solid var(--border);
       background: #050811; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
-    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
     th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.94rem; }
     th { background: rgba(56, 189, 248, 0.08); color: var(--text); }
     td strong { color: var(--green); }
@@ -114,80 +114,84 @@
       <img class="logo" src="favicon.svg" alt="KaaL File Explorer Icon">
       <h1>KaaL File Explorer</h1>
       <p class="subtitle">
-        Cross-platform <strong>Rust + Qt 6 / QML</strong> file manager with native Wayland rendering, HDD/USB/SD &amp; NTFS auto-recovery, multi-select checkboxes, 5-star folder ratings, KDE themes &amp; plugins, expandable ribbon toolbars, AES-256-GCM LAN Airdrop, and All-in-One Studio.
+        Cross-platform <strong>Rust + Qt 6 / QML</strong> file manager featuring a <strong>Greedy Low-TBW I/O Engine</strong> (0-write CoW copy, solid <code>.tar.zst</code>, adaptive <code>.zip</code>), native Wayland rendering, HDD/USB/SD &amp; NTFS auto-recovery, Auto GitHub Ops, KDE themes &amp; plugins, expandable ribbon toolbars, AES-256-GCM LAN Airdrop, and All-in-One Studio.
       </p>
       <div class="badges">
-        <span class="pill">Release v2.1.0</span>
-        <span class="pill">0.25% Idle CPU</span>
-        <span class="pill">50k Files in 2.61s</span>
+        <span class="pill">Release v2.2.0</span>
+        <span class="pill">CoW Copy 1,312 MB/s (0 TBW)</span>
+        <span class="pill">Solid .tar.zst 1,729 MB/s</span>
+        <span class="pill">50k Files in 1.91s</span>
         <span class="pill">NTFS &amp; USB/SD Manager</span>
-        <span class="pill">KDE Themes &amp; Services</span>
         <span class="pill">Linux • Windows • macOS</span>
         <span class="pill">MIT OR Apache-2.0</span>
       </div>
       <div class="cta-row">
-        <a class="btn primary" href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0">Download v2.1.0 Releases</a>
+        <a class="btn primary" href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0">Download v2.2.0 Releases</a>
         <a class="btn" href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER">View Source on GitHub</a>
-        <a class="btn" href="#v2-features">What's New in v2.1.0</a>
+        <a class="btn" href="#v2-features">What's New in v2.2.0</a>
       </div>
     </header>
 
     <section id="v2-features">
-      <h2>What's New in v2.1.0</h2>
+      <h2>What's New in v2.2.0</h2>
       <div class="grid">
         <div class="card">
+          <h3>Greedy CoW &amp; Zero-TBW Batch Copy</h3>
+          <p>Uses Same-FS <code>FICLONE</code> reflinks (<code>0.00 MB</code> SSD writes at <code>1,311.9 MB/s</code>), Identical-Sync fingerprint skip (<code>100% TBW saved</code>), and Cross-FS sparse hole punching (<code>1,783.3 MB/s</code>).</p>
+        </div>
+        <div class="card">
+          <h3>High-Volume Optimal Lossless Archives</h3>
+          <p>Greedily sorts entries by extension &amp; size for parallel <code>zstdmt</code> <code>.tar.zst</code> (<code>1,728.7 MB/s</code>, <code>96.4%</code> fewer writes) and entropy-adaptive <code>.zip</code> that skips deflate on incompressible media.</p>
+        </div>
+        <div class="card">
+          <h3>Min-Heap Top-K &amp; 1.91s 50k Listing</h3>
+          <p>Bounded min-heap large-file scan finishes in <code>&lt; 1 ms</code>, <code>write_if_changed</code> saves NAND flash on unmodified config/metadata, and single-pass traversal loads <code>50,000</code> files faster than Dolphin.</p>
+        </div>
+        <div class="card">
           <h3>Drives, USB/SD &amp; NTFS Auto-Recovery</h3>
-          <p>Detects mounted and unmounted HDD/NVMe/USB/SD partitions, mounts/ejects in one click, repairs dirty NTFS volumes (<code>ntfsfix</code>), and includes an auto drive diagnostic script.</p>
+          <p>Detects mounted and unmounted HDD/NVMe/USB/SD partitions, mounts/ejects in one click, repairs dirty NTFS volumes (<code>ntfsfix -d</code>), and runs an auto diagnostic recovery script.</p>
         </div>
         <div class="card">
-          <h3>Rich Folder Cards &amp; Checkboxes</h3>
-          <p>Shows item counts (<code>N items</code>), inline folder preview thumbnails, Created/Modified/Edited timestamps, 5-star ratings, custom folder colors, and multi-select checkboxes.</p>
-        </div>
-        <div class="card">
-          <h3>KDE Themes, Plugins &amp; Color Editor</h3>
-          <p>Parse system KDE <code>.colors</code> schemes, pick 6 built-in themes or edit live hex &amp; folder colors, toggle KIO/KF6 context service menus, and browse KDE Store packages.</p>
-        </div>
-        <div class="card">
-          <h3>Auto GitHub Sign-In &amp; GitHub Ops</h3>
+          <h3>Auto GitHub Sign-In &amp; Git Suite</h3>
           <p>Auto-detects <code>gh</code> CLI / tokens / SSH keys, clones repos into active folders, commits/pulls/pushes, publishes releases &amp; Gists, and tracks Actions CI.</p>
         </div>
         <div class="card">
-          <h3>Expandable Ribbon &amp; Multi-Toolbar Builder</h3>
-          <p>Windows Explorer-style 5-tab collapsible command ribbon with <code>24px–160px</code> folder icon resizer, Dolphin dual-pane Action Builder, and switchable/exportable Toolbar Profiles.</p>
+          <h3>KDE Themes, Plugins &amp; Command Ribbon</h3>
+          <p>5-tab collapsible command ribbon with <code>24px–160px</code> icon resizer, Dolphin dual-pane Toolbar Builder, live hex &amp; folder color editor, KIO/KF6 service menus, and KDE Store OCS browser.</p>
         </div>
       </div>
     </section>
 
     <section id="downloads">
-      <h2>Download Prebuilt v2.1.0 Packages</h2>
+      <h2>Download Prebuilt v2.2.0 Packages</h2>
       <div class="grid">
         <div class="card">
           <h3>Linux (Wayland &amp; X11)</h3>
           <p>
-            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-x86_64.AppImage">x86_64 AppImage</a><br>
-            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst">Arch Linux .pkg.tar.zst</a><br>
-            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer_2.1.0_amd64.deb">Ubuntu/Debian .deb</a><br>
-            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-linux-x86_64.tar.gz">Portable .tar.gz</a>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-x86_64.AppImage">x86_64 AppImage</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst">Arch Linux .pkg.tar.zst</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer_2.2.0_amd64.deb">Ubuntu/Debian .deb</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-linux-x86_64.tar.gz">Portable .tar.gz</a>
           </p>
         </div>
         <div class="card">
           <h3>Windows (x86_64)</h3>
           <p>
-            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-windows-x86_64.zip">Standalone .zip + Qt 6 DLLs</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-windows-x86_64.zip">Standalone .zip + Qt 6 DLLs</a><br>
             Scoop: <code>scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket &amp;&amp; scoop install kaaal-file-explorer</code>
           </p>
         </div>
         <div class="card">
           <h3>macOS (Apple Silicon)</h3>
           <p>
-            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-macos-arm64.dmg">macOS arm64 .dmg</a><br>
+            <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-macos-arm64.dmg">macOS arm64 .dmg</a><br>
             Homebrew: <code>brew install --cask kaal581993/tap/kaaal-file-explorer</code>
           </p>
         </div>
         <div class="card">
           <h3>Arch Pacman / Build From Source</h3>
-          <pre>curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.1.0/kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst
-sudo pacman -U ./kaaal-file-explorer-2.1.0-1-x86_64.pkg.tar.zst
+          <pre>curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst
 
 git clone https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git
 cd KAAL-FILE-EXPLORER &amp;&amp; ./installer.sh</pre>
@@ -196,62 +200,105 @@ cd KAAL-FILE-EXPLORER &amp;&amp; ./installer.sh</pre>
     </section>
 
     <section id="walkthrough">
-      <h2>Operational Walkthrough (Wayland 1280×820)</h2>
+      <h2>Live Operational Walkthrough (Wayland 1280×846 @ 30fps)</h2>
       <video class="media-frame" controls preload="metadata" poster="screenshots/main-window.png">
         <source src="videos/workflow.mp4" type="video/mp4">
       </video>
     </section>
 
     <section id="benchmarks">
-      <h2>Performance &amp; Resource Footprint</h2>
+      <h2>Greedy I/O, Low-TBW &amp; Footprint Benchmarks (v2.2.0)</h2>
       <p style="color: var(--muted);">
-        Measured live on Garuda Linux (<code>7.3.6-zen1-2-zen</code>, Intel Core i7-10510U, KDE Plasma Wayland) using <code>./scripts/benchmark.sh</code>.
+        Measured live on Garuda Linux (<code>7.3.6-zen1-2-zen</code>, Intel Core i7-10510U, KDE Plasma Wayland) using <code>./scripts/benchmark.sh</code> and <code>--bench-io</code>.
       </p>
       <table>
         <thead>
           <tr>
-            <th>Configuration / Target</th>
+            <th>Greedy I/O Workload (<code>--bench-io</code>)</th>
+            <th>Elapsed</th>
+            <th>Throughput / Ratio</th>
+            <th>Physical SSD Writes / TBW Saved</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Same-FS CoW Reflink Batch Copy</strong> (401 files, 114.1 MB)</td>
+            <td><strong>87 ms</strong></td>
+            <td><strong>1,311.9 MB/s</strong></td>
+            <td><strong>0.00 MB TBW</strong> (401 reflinks)</td>
+          </tr>
+          <tr>
+            <td><strong>2. Greedy Identical-Sync Re-Run</strong> (401 files, 114.1 MB)</td>
+            <td><strong>66 ms</strong></td>
+            <td>401 / 401 skipped</td>
+            <td><strong>0.00 MB TBW (100% TBW saved)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>3. Cross-FS Greedy + Sparse Hole Skip</strong> (114.1 MB)</td>
+            <td><strong>64 ms</strong></td>
+            <td><strong>1,783.3 MB/s</strong></td>
+            <td>50.2 MB written (<strong>63.9 MB</strong> sparse saved)</td>
+          </tr>
+          <tr>
+            <td><strong>4. Greedy Adaptive <code>.zip</code></strong> (50.1 MB &rarr; 40.1 MB)</td>
+            <td><strong>62 ms</strong></td>
+            <td>80.0% ratio</td>
+            <td>80 media deflate-skipped (<strong>10.0 MB</strong> saved)</td>
+          </tr>
+          <tr>
+            <td><strong>5. Greedy Solid <code>.tar.zst</code> (MT)</strong> (50.1 MB &rarr; 1.8 MB)</td>
+            <td><strong>29 ms</strong></td>
+            <td><strong>1,728.7 MB/s</strong> (3.6%)</td>
+            <td><strong>48.3 MB TBW saved (96.4% fewer writes)</strong></td>
+          </tr>
+          <tr>
+            <td><strong>6. Greedy Min-Heap Top-K Scan</strong> (402 files, &ge;1 MB)</td>
+            <td><strong>0 ms</strong></td>
+            <td>&lt; 1 ms bounded heap</td>
+            <td>Zero sorting allocation</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table>
+        <thead>
+          <tr>
+            <th>GUI Configuration / Target</th>
             <th>QML Ready</th>
             <th>Cold Load + Settle</th>
             <th>Idle RSS RAM</th>
-            <th>Idle CPU (4s avg)</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><strong>KaaL Explorer</strong> (Home, <code>--no-sharing</code>, Lazy Studio)</td>
-            <td><strong>1,205 ms</strong></td>
-            <td><strong>1,507 ms</strong></td>
-            <td>194.9 MB</td>
-            <td>0.25%–1.50%</td>
+            <td><strong>1,308 ms</strong></td>
+            <td>2,312 ms</td>
+            <td>277.0 MB</td>
           </tr>
           <tr>
             <td><strong>KaaL Explorer</strong> (Home + LAN Airdrop mDNS/TLS)</td>
-            <td><strong>1,208 ms</strong></td>
-            <td><strong>1,509 ms</strong></td>
-            <td>194.3 MB</td>
-            <td><strong>0.25%</strong></td>
+            <td><strong>1,005 ms</strong></td>
+            <td><strong>1,807 ms</strong></td>
+            <td>240.2 MB</td>
           </tr>
           <tr>
             <td><strong>KaaL Explorer</strong> (50,000 files directory)</td>
-            <td><strong>2,311 ms</strong></td>
-            <td><strong>2,612 ms</strong></td>
-            <td>238.0 MB</td>
-            <td><strong>0.25%</strong></td>
+            <td><strong>1,206 ms</strong></td>
+            <td><strong>1,909 ms</strong></td>
+            <td>309.2 MB</td>
           </tr>
           <tr>
             <td>KDE Dolphin (Home baseline)</td>
             <td>n/a</td>
-            <td>2,013 ms</td>
-            <td>134.7 MB</td>
-            <td>0.00%</td>
+            <td>1,910 ms</td>
+            <td>109.2 MB</td>
           </tr>
           <tr>
             <td>KDE Dolphin (50,000 files directory)</td>
             <td>n/a</td>
-            <td>2,621 ms</td>
-            <td>201.4 MB</td>
-            <td>0.25%</td>
+            <td>2,010 ms</td>
+            <td>160.8 MB</td>
           </tr>
         </tbody>
       </table>
@@ -261,28 +308,36 @@ cd KAAL-FILE-EXPLORER &amp;&amp; ./installer.sh</pre>
       <h2>Feature Highlights</h2>
       <div class="gallery">
         <figure>
-          <img src="screenshots/main-window.png" alt="Main Window and Exclusive Toolbar" loading="lazy">
-          <figcaption>Main workspace with system-adaptive theme/icons, Expandable Command Ribbon, checkboxes, and zoom slider.</figcaption>
+          <img src="screenshots/main-window.png" alt="Main Window and Expandable Ribbon" loading="lazy">
+          <figcaption>Main workspace with 5-tab Command Ribbon, live Drives Sidebar sizes, timestamps/ratings, and zoom slider.</figcaption>
         </figure>
         <figure>
           <img src="screenshots/split-inspector-terminal.png" alt="Dual-pane Split View, Inspector and Embedded Terminal" loading="lazy">
           <figcaption>Dolphin-style Dual-Pane Split View (F3), SHA-256 Inspector (F11), and Terminal Drawer (Shift+F4).</figcaption>
         </figure>
         <figure>
+          <img src="screenshots/drives-manager.png" alt="Drives, USB/SD and NTFS Recovery Manager" loading="lazy">
+          <figcaption>Drives &amp; NTFS Recovery Manager with unmounted partition discovery, ntfsfix, and auto error script.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/github-manager.png" alt="Auto GitHub Sign-In and Git Operations" loading="lazy">
+          <figcaption>Auto GitHub Sign-In, Git Sync, Repo Cloner, Releases, Actions CI runs, Issues &amp; Gists.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/theme-editor.png" alt="KDE Themes and Folder Color Editor" loading="lazy">
+          <figcaption>KDE Themes, Color Scheme &amp; Folder Color Editor with curated presets &amp; hex swatches.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/toolbar-config.png" alt="Configure Toolbars Dual-Pane Action Builder" loading="lazy">
+          <figcaption>Dolphin-style Configure Toolbars dual-pane action builder &amp; Multi-Toolbar Profile manager.</figcaption>
+        </figure>
+        <figure>
           <img src="screenshots/sharing-panel.png" alt="AES-256-GCM Encrypted LAN Airdrop" loading="lazy">
           <figcaption>mDNS (_kaal._tcp) P2P discovery &amp; AES-256-GCM encrypted LAN file transfers.</figcaption>
         </figure>
         <figure>
-          <img src="screenshots/cache-cleaner.png" alt="Cache and Temp Cleaner" loading="lazy">
-          <figcaption>Review-before-delete Cache Cleaner, Large Files Scanner, Drives/NTFS Manager, and App Uninstaller.</figcaption>
-        </figure>
-        <figure>
           <img src="screenshots/studio-krita-image.png" alt="Krita-style Layered Image Editor" loading="lazy">
           <figcaption>All-in-One Studio: layered Krita-style image editor, FFmpeg video editor, PDF, EPUB, DOCX, XLSX, PPTX.</figcaption>
-        </figure>
-        <figure>
-          <img src="screenshots/studio-spreadsheet.png" alt="Multi-sheet Spreadsheet Studio" loading="lazy">
-          <figcaption>Native OOXML/ODF Spreadsheet, Document, Presentation, and Markdown editors.</figcaption>
         </figure>
       </div>
     </section>
@@ -290,7 +345,7 @@ cd KAAL-FILE-EXPLORER &amp;&amp; ./installer.sh</pre>
     <footer>
       <p>
         <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER">GitHub Repository</a> •
-        <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.1.0">v2.1.0 Release</a> •
+        <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0">v2.2.0 Release</a> •
         <a href="https://github.com/Kaal581993/arch-repo">Arch Pacman Repo</a> •
         <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/docs/COMMUNITY_LAUNCH.md">Launch Kit</a> •
         MIT OR Apache-2.0

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 
 Item {
     id: deviceItem
-    height: 48
+    height: 50
 
     property string name: ""
     property string mountPoint: ""
@@ -47,7 +47,7 @@ Item {
                 width: 18
                 height: 18
                 sourceSize: Qt.size(18, 18)
-                opacity: deviceItem.isMounted ? 1.0 : 0.6
+                opacity: deviceItem.isMounted ? 1.0 : 0.65
             }
 
             ColumnLayout {
@@ -84,8 +84,19 @@ Item {
                 }
 
                 Label {
+                    visible: deviceItem.isMounted && deviceItem.spaceText.length > 0
+                    text: deviceItem.spaceText
+                    font.pixelSize: 9
+                    color: theme ? theme.textSecondaryColor : "#888888"
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                Label {
                     visible: !deviceItem.isMounted
-                    text: qsTr("Unmounted • %1").arg(deviceItem.fileSystem.toUpperCase())
+                    text: deviceItem.spaceText.length > 0
+                        ? deviceItem.spaceText
+                        : qsTr("Unmounted • %1").arg(deviceItem.fileSystem.toUpperCase())
                     font.pixelSize: 9
                     color: theme ? theme.textSecondaryColor : "#888888"
                     elide: Text.ElideRight

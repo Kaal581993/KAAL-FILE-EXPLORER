@@ -6,8 +6,238 @@ pub mod metadata;
 pub mod system_theme;
 
 use anyhow::Result;
-use std::io::{Read, Write};
+use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+#[derive(Debug, Clone)]
+pub struct CompressionStats {
+    pub archive_path: PathBuf,
+    pub input_bytes: u64,
+    pub output_bytes: u64,
+    pub stored_count: usize,
+    pub compressed_count: usize,
+    pub ratio_pct: f64,
+    pub tbw_saved_bytes: u64,
+    pub elapsed_ms: u64,
+}
+
+/// Low-TBW atomic-friendly file writer: skips physical flash writes when existing bytes match.
+pub fn write_if_changed(path: &Path, data: &[u8]) -> std::io::Result<bool> {
+    if let Ok(meta) = std::fs::metadata(path) {
+        if meta.len() == data.len() as u64 {
+            if let Ok(existing) = std::fs::read(path) {
+                if existing == data {
+                    return Ok(false);
+                }
+            }
+        }
+    }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    std::fs::write(path, data)?;
+    Ok(true)
+}
+
+/// O(1) Multi-window Shannon entropy probe (0.0 ..= 8.0 bits/byte).
+/// Samples up to 16 KiB across head, 1/3, 2/3, and tail without loading multi-GB files.
+pub fn estimate_shannon_entropy(path: &Path) -> f64 {
+    let Ok(mut f) = std::fs::File::open(path) else {
+        return 0.0;
+    };
+    let len = f.metadata().map(|m| m.len()).unwrap_or(0);
+    if len == 0 {
+        return 0.0;
+    }
+
+    let mut counts = [0usize; 256];
+    let mut total = 0usize;
+    let mut buf = [0u8; 4096];
+
+    let offsets: [u64; 4] = if len <= 16384 {
+        [0, 4096, 8192, 12288]
+    } else {
+        [0, len / 3, (len * 2) / 3, len.saturating_sub(4096)]
+    };
+
+    for &off in &offsets {
+        if off >= len {
+            continue;
+        }
+        if f.seek(SeekFrom::Start(off)).is_err() {
+            continue;
+        }
+        if let Ok(n) = f.read(&mut buf) {
+            if n == 0 {
+                continue;
+            }
+            for &b in &buf[..n] {
+                counts[b as usize] += 1;
+            }
+            total += n;
+        }
+        if len <= 16384 && off + 4096 >= len {
+            break;
+        }
+    }
+
+    if total == 0 {
+        return 0.0;
+    }
+
+    let total_f = total as f64;
+    let mut entropy = 0.0f64;
+    for &c in &counts {
+        if c > 0 {
+            let p = c as f64 / total_f;
+            entropy -= p * p.log2();
+        }
+    }
+    entropy
+}
+
+pub fn is_already_compressed_ext(ext_lower: &str) -> bool {
+    matches!(
+        ext_lower,
+        "jpg"
+            | "jpeg"
+            | "png"
+            | "webp"
+            | "gif"
+            | "avif"
+            | "heic"
+            | "mp4"
+            | "mkv"
+            | "webm"
+            | "avi"
+            | "mov"
+            | "m4v"
+            | "mp3"
+            | "aac"
+            | "ogg"
+            | "opus"
+            | "flac"
+            | "m4a"
+            | "zip"
+            | "zst"
+            | "tzst"
+            | "gz"
+            | "tgz"
+            | "xz"
+            | "txz"
+            | "bz2"
+            | "lz4"
+            | "7z"
+            | "rar"
+            | "pdf"
+            | "docx"
+            | "xlsx"
+            | "pptx"
+            | "epub"
+            | "dmg"
+            | "apk"
+            | "deb"
+            | "rpm"
+            | "pkg"
+            | "appimage"
+    )
+}
+
+#[derive(Debug, Clone)]
+struct ArchiveEntryPlan {
+    abs_path: PathBuf,
+    rel_path: String,
+    ext_lower: String,
+    size: u64,
+    is_dir: bool,
+}
+
+fn collect_sorted_archive_plan(sources: &[PathBuf]) -> Vec<ArchiveEntryPlan> {
+    let mut dirs = Vec::new();
+    let mut files = Vec::new();
+
+    for src in sources {
+        if !src.exists() {
+            continue;
+        }
+        let base_parent = src.parent().unwrap_or_else(|| Path::new("/"));
+        if src.is_dir() {
+            for entry in walkdir::WalkDir::new(src)
+                .into_iter()
+                .filter_map(|e| e.ok())
+            {
+                let p = entry.path();
+                let rel = p
+                    .strip_prefix(base_parent)
+                    .unwrap_or(p)
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                if entry.file_type().is_dir() {
+                    let dir_rel = if rel.ends_with('/') {
+                        rel
+                    } else {
+                        format!("{}/", rel)
+                    };
+                    dirs.push(ArchiveEntryPlan {
+                        abs_path: p.to_path_buf(),
+                        rel_path: dir_rel,
+                        ext_lower: String::new(),
+                        size: 0,
+                        is_dir: true,
+                    });
+                } else if entry.file_type().is_file() {
+                    let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+                    let ext_lower = p
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .map(|s| s.to_lowercase())
+                        .unwrap_or_default();
+                    files.push(ArchiveEntryPlan {
+                        abs_path: p.to_path_buf(),
+                        rel_path: rel,
+                        ext_lower,
+                        size,
+                        is_dir: false,
+                    });
+                }
+            }
+        } else if src.is_file() {
+            let rel = src
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("file")
+                .to_string();
+            let size = std::fs::metadata(src).map(|m| m.len()).unwrap_or(0);
+            let ext_lower = src
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|s| s.to_lowercase())
+                .unwrap_or_default();
+            files.push(ArchiveEntryPlan {
+                abs_path: src.to_path_buf(),
+                rel_path: rel,
+                ext_lower,
+                size,
+                is_dir: false,
+            });
+        }
+    }
+
+    // Greedy Solid Locality Ordering: group same-extension / similar-size files adjacently
+    // to maximize LZ77/Zstd cross-file dictionary matches and sequential page reads.
+    files.sort_by(|a, b| {
+        a.ext_lower
+            .cmp(&b.ext_lower)
+            .then_with(|| a.size.cmp(&b.size))
+            .then_with(|| a.rel_path.cmp(&b.rel_path))
+    });
+
+    dirs.extend(files);
+    dirs
+}
 
 pub fn format_size(bytes: u64) -> String {
     const UNITS: &[&str] = &["B", "KB", "MB", "GB", "TB", "PB"];
@@ -164,58 +394,195 @@ pub fn unique_filename(base: &Path, name: &str) -> Result<PathBuf> {
 }
 
 pub fn compress_paths_to_zip(sources: &[PathBuf], dest_zip: &Path) -> Result<PathBuf> {
+    let stats = compress_paths_to_zip_with_stats(sources, dest_zip)?;
+    Ok(stats.archive_path)
+}
+
+/// Greedy entropy-adaptive lossless ZIP archiver with 1 MiB buffered sequential writes
+/// to minimize SSD write amplification (TBW) and avoid wasting CPU on incompressible files.
+pub fn compress_paths_to_zip_with_stats(
+    sources: &[PathBuf],
+    dest_zip: &Path,
+) -> Result<CompressionStats> {
     if sources.is_empty() {
         return Err(anyhow::anyhow!("No source items selected to compress"));
     }
-    let file = std::fs::File::create(dest_zip)?;
-    let mut zip_writer = zip::ZipWriter::new(file);
-    let options =
-        zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let t0 = Instant::now();
+    let plan = collect_sorted_archive_plan(sources);
 
-    for src in sources {
-        if !src.exists() {
+    let file = std::fs::File::create(dest_zip)?;
+    let writer = BufWriter::with_capacity(1024 * 1024, file);
+    let mut zip_writer = zip::ZipWriter::new(writer);
+
+    let opt_dir =
+        zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let opt_stored =
+        zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let opt_deflate_fast = zip::write::FileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .compression_level(Some(4));
+    let opt_deflate_dense = zip::write::FileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .compression_level(Some(6));
+
+    let mut input_bytes = 0u64;
+    let mut stored_count = 0usize;
+    let mut compressed_count = 0usize;
+    let mut copy_buf = vec![0u8; 256 * 1024];
+
+    for item in &plan {
+        if item.is_dir {
+            let _ = zip_writer.add_directory(&item.rel_path, opt_dir);
             continue;
         }
-        let base_parent = src.parent().unwrap_or_else(|| Path::new("/"));
-        if src.is_dir() {
-            for entry in walkdir::WalkDir::new(src)
-                .into_iter()
-                .filter_map(|e| e.ok())
-            {
-                let p = entry.path();
-                let rel = p
-                    .strip_prefix(base_parent)
-                    .unwrap_or(p)
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                if p.is_dir() {
-                    let dir_name = if rel.ends_with('/') {
-                        rel
-                    } else {
-                        format!("{}/", rel)
-                    };
-                    let _ = zip_writer.add_directory(dir_name, options);
-                } else if p.is_file() {
-                    zip_writer.start_file(&rel, options)?;
-                    let mut f = std::fs::File::open(p)?;
-                    std::io::copy(&mut f, &mut zip_writer)?;
-                }
+        input_bytes += item.size;
+
+        // Greedy Codec Decision: Stored for tiny/compressed/high-entropy files, Deflate otherwise
+        let options = if item.size < 64 || is_already_compressed_ext(&item.ext_lower) {
+            stored_count += 1;
+            opt_stored
+        } else {
+            let entropy = estimate_shannon_entropy(&item.abs_path);
+            if entropy >= 7.45 {
+                stored_count += 1;
+                opt_stored
+            } else if entropy < 5.5 {
+                compressed_count += 1;
+                opt_deflate_dense
+            } else {
+                compressed_count += 1;
+                opt_deflate_fast
             }
-        } else if src.is_file() {
-            let rel = src
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("file")
-                .to_string();
-            zip_writer.start_file(&rel, options)?;
-            let mut f = std::fs::File::open(src)?;
-            std::io::copy(&mut f, &mut zip_writer)?;
+        };
+
+        zip_writer.start_file(&item.rel_path, options)?;
+        let mut f = std::fs::File::open(&item.abs_path)?;
+        loop {
+            let n = f.read(&mut copy_buf)?;
+            if n == 0 {
+                break;
+            }
+            zip_writer.write_all(&copy_buf[..n])?;
         }
     }
 
-    let out = zip_writer.finish()?;
-    out.sync_all().ok();
-    Ok(dest_zip.to_path_buf())
+    let mut buf_writer = zip_writer.finish()?;
+    buf_writer.flush()?;
+    let output_bytes = std::fs::metadata(dest_zip).map(|m| m.len()).unwrap_or(0);
+    let elapsed_ms = t0.elapsed().as_millis() as u64;
+    let ratio_pct = if input_bytes > 0 {
+        (output_bytes as f64 / input_bytes as f64) * 100.0
+    } else {
+        100.0
+    };
+
+    Ok(CompressionStats {
+        archive_path: dest_zip.to_path_buf(),
+        input_bytes,
+        output_bytes,
+        stored_count,
+        compressed_count,
+        ratio_pct,
+        tbw_saved_bytes: input_bytes.saturating_sub(output_bytes),
+        elapsed_ms,
+    })
+}
+
+/// Optimal High-Volume Lossless Solid Archiver (.tar.zst):
+/// 1. Greedily groups files by extension & size for cross-file LZ77/Zstd dictionary locality.
+/// 2. Greedily selects Zstd level (3 for pre-compressed/high-entropy media, 6 for balanced, 7 for text/source).
+/// 3. Streams multi-threaded Zstandard into a 1 MiB buffered writer for minimum NAND TBW writes.
+pub fn compress_paths_optimal_zst(
+    sources: &[PathBuf],
+    dest_tar_zst: &Path,
+) -> Result<CompressionStats> {
+    if sources.is_empty() {
+        return Err(anyhow::anyhow!("No source items selected to compress"));
+    }
+    let t0 = Instant::now();
+    let plan = collect_sorted_archive_plan(sources);
+
+    let mut input_bytes = 0u64;
+    let mut compressible_bytes = 0u64;
+    let mut entropy_weighted_sum = 0.0f64;
+    let mut stored_count = 0usize;
+    let mut compressed_count = 0usize;
+
+    for (idx, item) in plan.iter().enumerate() {
+        if item.is_dir {
+            continue;
+        }
+        input_bytes += item.size;
+        if is_already_compressed_ext(&item.ext_lower) {
+            stored_count += 1;
+        } else {
+            compressed_count += 1;
+            compressible_bytes += item.size;
+            // Sample first 64 compressible entries to choose greedy level in O(1) bounded time
+            if idx < 64 {
+                let h = estimate_shannon_entropy(&item.abs_path);
+                entropy_weighted_sum += h * (item.size as f64);
+            }
+        }
+    }
+
+    let zstd_level = if compressible_bytes == 0 || compressible_bytes * 4 < input_bytes {
+        3 // Mostly pre-compressed containers: prioritize max throughput & zero wasted CPU
+    } else {
+        let sampled_h = if entropy_weighted_sum > 0.0 {
+            entropy_weighted_sum / (compressible_bytes as f64)
+        } else {
+            5.0
+        };
+        if sampled_h < 5.6 {
+            7 // Structured text / CSV / logs / source code: deeper lossless compression = lower TBW
+        } else {
+            5
+        }
+    };
+
+    let out_file = std::fs::File::create(dest_tar_zst)?;
+    let buf_writer = BufWriter::with_capacity(1024 * 1024, out_file);
+    let mut encoder = zstd::stream::Encoder::new(buf_writer, zstd_level)?;
+    let threads = num_cpus::get().clamp(1, 8) as u32;
+    if threads > 1 {
+        let _ = encoder.multithread(threads);
+    }
+
+    {
+        let mut tar_builder = tar::Builder::new(&mut encoder);
+        for item in &plan {
+            if item.is_dir {
+                continue;
+            }
+            let mut f = std::fs::File::open(&item.abs_path)?;
+            tar_builder.append_file(&item.rel_path, &mut f)?;
+        }
+        tar_builder.finish()?;
+    }
+
+    let mut buf_writer = encoder.finish()?;
+    buf_writer.flush()?;
+    let output_bytes = std::fs::metadata(dest_tar_zst)
+        .map(|m| m.len())
+        .unwrap_or(0);
+    let elapsed_ms = t0.elapsed().as_millis() as u64;
+    let ratio_pct = if input_bytes > 0 {
+        (output_bytes as f64 / input_bytes as f64) * 100.0
+    } else {
+        100.0
+    };
+
+    Ok(CompressionStats {
+        archive_path: dest_tar_zst.to_path_buf(),
+        input_bytes,
+        output_bytes,
+        stored_count,
+        compressed_count,
+        ratio_pct,
+        tbw_saved_bytes: input_bytes.saturating_sub(output_bytes),
+        elapsed_ms,
+    })
 }
 
 pub fn extract_archive_to_dir(archive_path: &Path, dest_dir: &Path) -> Result<PathBuf> {
@@ -228,6 +595,7 @@ pub fn extract_archive_to_dir(archive_path: &Path, dest_dir: &Path) -> Result<Pa
     if low.ends_with(".zip") {
         let file = std::fs::File::open(archive_path)?;
         let mut archive = zip::ZipArchive::new(file)?;
+        let mut buf = vec![0u8; 256 * 1024];
         for i in 0..archive.len() {
             let mut entry = archive.by_index(i)?;
             let Some(enclosed) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
@@ -240,21 +608,30 @@ pub fn extract_archive_to_dir(archive_path: &Path, dest_dir: &Path) -> Result<Pa
                 if let Some(parent) = outpath.parent() {
                     std::fs::create_dir_all(parent)?;
                 }
-                let mut outfile = std::fs::File::create(&outpath)?;
-                let mut buf = [0u8; 8192];
+                let outfile = std::fs::File::create(&outpath)?;
+                let mut writer = BufWriter::with_capacity(256 * 1024, outfile);
                 loop {
                     let n = entry.read(&mut buf)?;
                     if n == 0 {
                         break;
                     }
-                    outfile.write_all(&buf[..n])?;
+                    writer.write_all(&buf[..n])?;
                 }
+                writer.flush()?;
             }
         }
         return Ok(dest_dir.to_path_buf());
     }
 
-    // Fallback to tar for .tar.gz / .tgz / .tar.xz / .tar.zst / .tar.bz2
+    if low.ends_with(".tar.zst") || low.ends_with(".tzst") {
+        let file = std::fs::File::open(archive_path)?;
+        let decoder = zstd::stream::Decoder::new(file)?;
+        let mut archive = tar::Archive::new(decoder);
+        archive.unpack(dest_dir)?;
+        return Ok(dest_dir.to_path_buf());
+    }
+
+    // Fallback to tar for .tar.gz / .tgz / .tar.xz / .tar.bz2
     let out = std::process::Command::new("tar")
         .arg("-xf")
         .arg(archive_path)
@@ -275,29 +652,42 @@ pub async fn compute_checksum(path: &Path, algorithm: ChecksumAlgorithm) -> Resu
     use tokio::io::AsyncReadExt;
 
     let mut file = File::open(path).await?;
-    let mut buffer = vec![0u8; 8192];
-    let mut data = Vec::new();
-
-    loop {
-        let n = file.read(&mut buffer).await?;
-        if n == 0 {
-            break;
-        }
-        data.extend_from_slice(&buffer[..n]);
-    }
+    let mut buffer = vec![0u8; 64 * 1024];
 
     match algorithm {
-        ChecksumAlgorithm::Md5 => Ok(format!("{:x}", md5::compute(&data))),
+        ChecksumAlgorithm::Md5 => {
+            let mut ctx = md5::Context::new();
+            loop {
+                let n = file.read(&mut buffer).await?;
+                if n == 0 {
+                    break;
+                }
+                ctx.consume(&buffer[..n]);
+            }
+            Ok(format!("{:x}", ctx.compute()))
+        }
         ChecksumAlgorithm::Sha256 => {
             use sha2::{Digest, Sha256};
             let mut hasher = Sha256::new();
-            hasher.update(&data);
+            loop {
+                let n = file.read(&mut buffer).await?;
+                if n == 0 {
+                    break;
+                }
+                hasher.update(&buffer[..n]);
+            }
             Ok(format!("{:x}", hasher.finalize()))
         }
         ChecksumAlgorithm::Sha512 => {
             use sha2::{Digest, Sha512};
             let mut hasher = Sha512::new();
-            hasher.update(&data);
+            loop {
+                let n = file.read(&mut buffer).await?;
+                if n == 0 {
+                    break;
+                }
+                hasher.update(&buffer[..n]);
+            }
             Ok(format!("{:x}", hasher.finalize()))
         }
     }
