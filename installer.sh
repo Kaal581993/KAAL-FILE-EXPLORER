@@ -14,7 +14,7 @@ NC='\033[0m'
 
 # Configuration
 APP_NAME="kaaal-file-explorer"
-VERSION="0.1.0"
+VERSION="2.2.1"
 INSTALL_PREFIX="${INSTALL_PREFIX:-/usr/local}"
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 BUILD_DIR="${BUILD_DIR:-build}"
@@ -170,6 +170,7 @@ install_files() {
     # Install systemd user service
     install -dm755 "$INSTALL_PREFIX/lib/systemd/user"
     install -m644 data/kaaal-file-explorer.service "$INSTALL_PREFIX/lib/systemd/user/kaaal-file-explorer.service"
+    sed -i "s|ExecStart=/usr/local/bin/kaaal-file-explorer|ExecStart=$INSTALL_PREFIX/bin/kaaal-file-explorer|" "$INSTALL_PREFIX/lib/systemd/user/kaaal-file-explorer.service"
     
     # Install Shani OS integration files
     if [ -d "/usr/share/shani-shell" ] || [ -d "$INSTALL_PREFIX/share/shani-shell" ]; then

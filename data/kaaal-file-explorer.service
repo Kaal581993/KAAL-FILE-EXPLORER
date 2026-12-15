@@ -1,25 +1,19 @@
 [Unit]
-Description=KaaL File Explorer for Shani OS
+Description=KaaL File Explorer
 Documentation=https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-Type=dbus
-BusName=org.shani.FileManager
+Type=simple
 ExecStart=/usr/local/bin/kaaal-file-explorer
 Restart=on-failure
 RestartSec=2
-Environment=QT_QPA_PLATFORM=wayland
-Environment=XDG_CURRENT_DESKTOP=shani
-Environment=XDG_SESSION_DESKTOP=shani
+Environment=QT_QPA_PLATFORM=wayland;xcb
 
-# Security hardening
+# Security hardening (do not restrict $HOME since this is a file manager)
 NoNewPrivileges=yes
 PrivateTmp=yes
-ProtectSystem=strict
-ProtectHome=read-only
-ReadWritePaths=~/.config/kaal ~/.local/share/kaaal-file-explorer
 
 [Install]
 WantedBy=graphical-session.target

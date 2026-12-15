@@ -879,12 +879,12 @@ pub struct CopyProgress {
 // SD Card Health Monitor
 // ============================================================================
 
-use sysinfo::{Disks, System};
+use sysinfo::Disks;
 
 pub struct SdHealthMonitor {
-    system: System,
     disks: Disks,
     devices: HashMap<String, SdDeviceInfo>,
+    #[allow(dead_code)]
     last_check: HashMap<String, std::time::Instant>,
     check_interval: Duration,
 }
@@ -967,11 +967,9 @@ pub struct SmartData {
 
 impl SdHealthMonitor {
     pub async fn new() -> Result<Self> {
-        let system = System::new_all();
         let disks = Disks::new_with_refreshed_list();
 
         Ok(Self {
-            system,
             disks,
             devices: HashMap::new(),
             last_check: HashMap::new(),
@@ -980,7 +978,6 @@ impl SdHealthMonitor {
     }
 
     pub async fn scan_devices(&mut self) -> Result<Vec<SdDeviceInfo>> {
-        self.system.refresh_all();
         self.disks.refresh_list();
         let mut devices = Vec::new();
 

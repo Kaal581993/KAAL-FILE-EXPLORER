@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Build portable AppImage for KaaL File Explorer
 APP_NAME="kaaal-file-explorer"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-2.2.1}"
 ARCH="${ARCH:-$(uname -m)}"
 BUNDLE_QT="${BUNDLE_QT:-false}"
 

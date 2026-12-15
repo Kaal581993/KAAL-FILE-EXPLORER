@@ -3171,8 +3171,6 @@ fn main() -> Result<()> {
 
     qml_resources();
 
-    let mut engine = QmlEngine::new();
-
     let user_dirs = directories::UserDirs::new();
     let home_pb = user_dirs
         .as_ref()
@@ -3330,6 +3328,10 @@ fn main() -> Result<()> {
         .borrow_mut()
         .load_secondary_directory(&home_pb.to_string_lossy());
     bridge.borrow_mut().refresh_devices();
+
+    // Create QmlEngine after bridge and list models so Rust drops `engine`
+    // before context-bound QObjects on exit (avoiding QML null-object teardown errors).
+    let mut engine = QmlEngine::new();
 
     engine.set_object_property(QString::from("appBridge"), unsafe {
         QObjectPinned::new(&bridge)

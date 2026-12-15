@@ -19,6 +19,12 @@ ApplicationWindow {
     flags: useNativeDecorations ? Qt.Window : (Qt.Window | Qt.FramelessWindowHint)
     color: themeHelper.backgroundColor
 
+    onClosing: {
+        if (!studioLoader.item || !studioLoader.item.visible) {
+            studioLoader.active = false
+        }
+    }
+
     property bool sidebarCollapsed: false
     property int viewMode: 0 // 0 = grid, 1 = list, 2 = compact
     property bool sharingPanelVisible: false
