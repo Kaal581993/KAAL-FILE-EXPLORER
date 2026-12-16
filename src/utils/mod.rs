@@ -4,6 +4,7 @@ pub mod github;
 pub mod kde_store;
 pub mod metadata;
 pub mod system_theme;
+pub mod updater;
 
 use anyhow::Result;
 use std::io::{BufWriter, Read, Seek, SeekFrom, Write};

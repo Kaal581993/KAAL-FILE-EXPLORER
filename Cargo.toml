@@ -1,6 +1,6 @@
 [package]
 name = "kaaal-file-explorer"
-version = "2.2.1"
+version = "2.3.0"
 edition = "2021"
 description = "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Studio built with Rust and Qt 6/QML"
 license = "MIT OR Apache-2.0"

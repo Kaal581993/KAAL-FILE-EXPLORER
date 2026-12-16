@@ -14,7 +14,7 @@ NC='\033[0m'
 
 # Configuration
 APP_NAME="kaaal-file-explorer"
-VERSION="2.2.1"
+VERSION="2.3.0"
 INSTALL_PREFIX="${INSTALL_PREFIX:-/usr/local}"
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 BUILD_DIR="${BUILD_DIR:-build}"
@@ -167,10 +167,12 @@ install_files() {
     install -m644 data/org.shani.FileManager.service "$INSTALL_PREFIX/share/dbus-1/services/org.shani.FileManager.service"
     sed -i "s|Exec=/usr/local/bin/kaaal-file-explorer|Exec=$INSTALL_PREFIX/bin/kaaal-file-explorer|" "$INSTALL_PREFIX/share/dbus-1/services/org.shani.FileManager.service"
     
-    # Install systemd user service
+    # Install systemd user services
     install -dm755 "$INSTALL_PREFIX/lib/systemd/user"
     install -m644 data/kaaal-file-explorer.service "$INSTALL_PREFIX/lib/systemd/user/kaaal-file-explorer.service"
     sed -i "s|ExecStart=/usr/local/bin/kaaal-file-explorer|ExecStart=$INSTALL_PREFIX/bin/kaaal-file-explorer|" "$INSTALL_PREFIX/lib/systemd/user/kaaal-file-explorer.service"
+    install -m644 data/kaaal-file-explorer-updater.service "$INSTALL_PREFIX/lib/systemd/user/kaaal-file-explorer-updater.service"
+    sed -i "s|ExecStart=/usr/local/bin/kaaal-file-explorer|ExecStart=$INSTALL_PREFIX/bin/kaaal-file-explorer|" "$INSTALL_PREFIX/lib/systemd/user/kaaal-file-explorer-updater.service"
     
     # Install Shani OS integration files
     if [ -d "/usr/share/shani-shell" ] || [ -d "$INSTALL_PREFIX/share/shani-shell" ]; then

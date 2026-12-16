@@ -1,0 +1,13 @@
+[Unit]
+Description=KaaL File Explorer Background Update Checker Daemon
+Documentation=https://github.com/Kaal581993/KAAL-FILE-EXPLORER
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/kaaal-file-explorer --update-daemon
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=default.target

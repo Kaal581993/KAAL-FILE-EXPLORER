@@ -19,10 +19,57 @@ Dialog {
         { idx: 3, title: qsTr("Context Menu"), icon: "qrc:/icons/settings.svg" },
         { idx: 4, title: qsTr("Toolbars"), icon: "qrc:/icons/split-view.svg" },
         { idx: 5, title: qsTr("Drives & NTFS"), icon: "qrc:/icons/drive-removable.svg" },
-        { idx: 6, title: qsTr("Trash & Safety"), icon: "qrc:/icons/trash.svg" }
+        { idx: 6, title: qsTr("Trash & Safety"), icon: "qrc:/icons/trash.svg" },
+        { idx: 7, title: qsTr("Key Bindings"), icon: "qrc:/icons/settings.svg" },
+        { idx: 8, title: qsTr("Updates & Daemon"), icon: "qrc:/icons/refresh.svg" }
     ]
 
     property var servicesList: []
+    property var kbDraft: ({})
+    property var kbDefaults: ({})
+    property string recordingActionId: ""
+    property int kbRevision: 0
+    property var kbCatalog: [
+        { id: "go_back", group: "Navigation", label: qsTr("Go Back / Previous Directory") },
+        { id: "go_forward", group: "Navigation", label: qsTr("Go Forward") },
+        { id: "go_up", group: "Navigation", label: qsTr("Go to Parent Directory") },
+        { id: "go_home", group: "Navigation", label: qsTr("Go Home") },
+        { id: "focus_location", group: "Navigation", label: qsTr("Focus Location Bar") },
+        { id: "refresh", group: "Navigation", label: qsTr("Reload Directory") },
+        { id: "open_selected", group: "Selection & Files", label: qsTr("Open Selected Folder / File") },
+        { id: "rename_item", group: "Selection & Files", label: qsTr("Rename / Batch Rename") },
+        { id: "delete_trash", group: "Selection & Files", label: qsTr("Move Selected to Trash") },
+        { id: "delete_permanent", group: "Selection & Files", label: qsTr("Delete Permanently") },
+        { id: "duplicate_item", group: "Selection & Files", label: qsTr("Duplicate Selected") },
+        { id: "new_folder", group: "Selection & Files", label: qsTr("Create New Folder") },
+        { id: "new_file", group: "Selection & Files", label: qsTr("Create New File") },
+        { id: "select_all", group: "Selection & Files", label: qsTr("Select All Items") },
+        { id: "invert_selection", group: "Selection & Files", label: qsTr("Invert Selection") },
+        { id: "clear_selection", group: "Selection & Files", label: qsTr("Clear Selection") },
+        { id: "cut", group: "Clipboard", label: qsTr("Cut Selected") },
+        { id: "copy", group: "Clipboard", label: qsTr("Copy Selected") },
+        { id: "paste", group: "Clipboard", label: qsTr("Paste Clipboard") },
+        { id: "compress_zip", group: "Clipboard", label: qsTr("Compress Selected (.zip)") },
+        { id: "filter_folder", group: "Search & View", label: qsTr("Quick Filter Current Folder") },
+        { id: "recursive_search", group: "Search & View", label: qsTr("Recursive File Search") },
+        { id: "toggle_hidden", group: "Search & View", label: qsTr("Show / Hide Dotfiles") },
+        { id: "view_grid", group: "Search & View", label: qsTr("Grid View") },
+        { id: "view_list", group: "Search & View", label: qsTr("List View") },
+        { id: "view_compact", group: "Search & View", label: qsTr("Compact View") },
+        { id: "new_tab", group: "Tabs & Panes", label: qsTr("New Tab") },
+        { id: "close_tab", group: "Tabs & Panes", label: qsTr("Close Active Tab") },
+        { id: "next_tab", group: "Tabs & Panes", label: qsTr("Next Tab") },
+        { id: "prev_tab", group: "Tabs & Panes", label: qsTr("Previous Tab") },
+        { id: "toggle_split_view", group: "Tabs & Panes", label: qsTr("Toggle Split View (Dual Pane)") },
+        { id: "switch_pane", group: "Tabs & Panes", label: qsTr("Switch Active Pane") },
+        { id: "toggle_inspector", group: "Tools & Panels", label: qsTr("Toggle Inspector Panel") },
+        { id: "toggle_sidebar", group: "Tools & Panels", label: qsTr("Toggle Sidebar") },
+        { id: "toggle_terminal", group: "Tools & Panels", label: qsTr("Toggle Embedded Terminal") },
+        { id: "open_external_terminal", group: "Tools & Panels", label: qsTr("Open External Terminal") },
+        { id: "toggle_sharing", group: "Tools & Panels", label: qsTr("Toggle LAN Airdrop Panel") },
+        { id: "open_studio", group: "Tools & Panels", label: qsTr("Open All-in-One Studio") },
+        { id: "open_preferences", group: "Tools & Panels", label: qsTr("Open Preferences") }
+    ]
 
     signal openThemeEditorRequested()
     signal openDownloadServicesRequested()
@@ -65,6 +112,92 @@ Dialog {
         return out
     }
 
+    function reloadKeybindings() {
+        try {
+            kbDraft = JSON.parse(appBridge.get_keybindings_json())
+            kbDefaults = JSON.parse(appBridge.get_default_keybindings_json())
+        } catch (e) {
+            kbDraft = {}
+            kbDefaults = {}
+        }
+        recordingActionId = ""
+        kbRevision += 1
+    }
+
+    function filteredKeyBindings() {
+        var rev = kbRevision // reactive dependency
+        var q = kbSearch.text.trim().toLowerCase()
+        var out = []
+        for (var i = 0; i < kbCatalog.length; i++) {
+            var item = kbCatalog[i]
+            var seq = kbDraft[item.id] !== undefined ? kbDraft[item.id] : (kbDefaults[item.id] || "")
+            if (q.length === 0
+                || item.label.toLowerCase().indexOf(q) !== -1
+                || item.group.toLowerCase().indexOf(q) !== -1
+                || seq.toLowerCase().indexOf(q) !== -1) {
+                out.push({ id: item.id, group: item.group, label: item.label, seq: seq, rev: rev })
+            }
+        }
+        return out
+    }
+
+    function findConflictMessage() {
+        var rev = kbRevision
+        var seen = {}
+        var conflicts = []
+        for (var i = 0; i < kbCatalog.length; i++) {
+            var item = kbCatalog[i]
+            var seq = kbDraft[item.id] !== undefined ? kbDraft[item.id] : ""
+            if (seq.length === 0) continue
+            if (seen[seq]) {
+                conflicts.push(seq + " (" + seen[seq] + " & " + item.label + ")")
+            } else {
+                seen[seq] = item.label
+            }
+        }
+        return conflicts.length > 0 ? qsTr("Duplicate shortcuts: ") + conflicts.join(", ") : ""
+    }
+
+    function eventToShortcutString(event) {
+        var k = event.key
+        if (k === Qt.Key_Control || k === Qt.Key_Shift || k === Qt.Key_Alt || k === Qt.Key_Meta || k === Qt.Key_AltGr) {
+            return ""
+        }
+        var parts = []
+        if (event.modifiers & Qt.ControlModifier) parts.push("Ctrl")
+        if (event.modifiers & Qt.ShiftModifier) parts.push("Shift")
+        if (event.modifiers & Qt.AltModifier) parts.push("Alt")
+        if (event.modifiers & Qt.MetaModifier) parts.push("Meta")
+
+        var keyName = ""
+        if (k === Qt.Key_Backspace) keyName = "Backspace"
+        else if (k === Qt.Key_Delete) keyName = "Delete"
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter) keyName = "Return"
+        else if (k === Qt.Key_Escape) keyName = "Escape"
+        else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) keyName = "Tab"
+        else if (k === Qt.Key_Space) keyName = "Space"
+        else if (k === Qt.Key_Home) keyName = "Home"
+        else if (k === Qt.Key_End) keyName = "End"
+        else if (k === Qt.Key_PageUp) keyName = "PageUp"
+        else if (k === Qt.Key_PageDown) keyName = "PageDown"
+        else if (k === Qt.Key_Left) keyName = "Left"
+        else if (k === Qt.Key_Right) keyName = "Right"
+        else if (k === Qt.Key_Up) keyName = "Up"
+        else if (k === Qt.Key_Down) keyName = "Down"
+        else if (k === Qt.Key_Insert) keyName = "Insert"
+        else if (k >= Qt.Key_F1 && k <= Qt.Key_F12) keyName = "F" + (k - Qt.Key_F1 + 1)
+        else if (k >= Qt.Key_0 && k <= Qt.Key_9) keyName = String.fromCharCode(k)
+        else if (k >= Qt.Key_A && k <= Qt.Key_Z) keyName = String.fromCharCode(k)
+        else if (k === Qt.Key_Comma) keyName = ","
+        else if (k === Qt.Key_Period) keyName = "."
+        else if (k === Qt.Key_Slash) keyName = "/"
+        else if (event.text && event.text.length === 1 && event.text.charCodeAt(0) > 32) keyName = event.text.toUpperCase()
+
+        if (keyName.length === 0) return ""
+        parts.push(keyName)
+        return parts.join("+")
+    }
+
     function loadFromBridge() {
         var idxTheme = 0
         if (appBridge.theme_mode === "light") idxTheme = 1
@@ -92,11 +225,21 @@ Dialog {
         sharingCb.checked = appBridge.sharing_enabled
         largeMinSpin.value = appBridge.large_file_min_mb
 
+        autoCheckUpdatesCb.checked = appBridge.auto_check_updates
+        updateDaemonCb.checked = appBridge.update_daemon_enabled
+        autoUpdateCb.checked = appBridge.auto_update_enabled
+        var hrs = appBridge.update_check_interval_hours
+        var ivals = [1, 6, 12, 24, 168]
+        var ivIdx = ivals.indexOf(hrs)
+        updateIntervalCombo.currentIndex = ivIdx >= 0 ? ivIdx : 1
+
         reloadServices()
+        reloadKeybindings()
     }
 
     function applyChanges() {
         var themes = ["system", "light", "dark", "high_contrast"]
+        var ivals = [1, 6, 12, 24, 168]
         var payload = JSON.stringify({
             theme_mode: themes[themeCombo.currentIndex] || "system",
             icon_pack_mode: iconPackCombo.currentIndex === 0 ? "system" : "kaal",
@@ -114,9 +257,14 @@ Dialog {
             auto_mount_removable: autoMountCb.checked,
             confirm_delete: confirmDeleteCb.checked,
             sharing_enabled: sharingCb.checked,
-            large_file_min_mb: largeMinSpin.value
+            large_file_min_mb: largeMinSpin.value,
+            auto_check_updates: autoCheckUpdatesCb.checked,
+            update_daemon_enabled: updateDaemonCb.checked,
+            auto_update_enabled: autoUpdateCb.checked,
+            update_check_interval_hours: ivals[updateIntervalCombo.currentIndex] || 6
         })
         appBridge.set_preferences_json(payload)
+        appBridge.set_keybindings_json(JSON.stringify(kbDraft))
     }
 
     ColumnLayout {
@@ -409,6 +557,229 @@ Dialog {
                     }
                     Item { Layout.fillHeight: true }
                 }
+
+                // 7: Key Bindings Configurator
+                ColumnLayout {
+                    spacing: 8
+                    Label { text: qsTr("Key Bindings Configurator"); font.bold: true; font.pixelSize: 15 }
+                    Label {
+                        text: qsTr("Built-in view keys: Arrow keys move selection, Shift+Arrows extend multi-selection, Ctrl+Arrows move focus, Space toggles selection, Type-ahead jumps to items.")
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 11
+                        color: theme ? theme.textSecondaryColor : "#888888"
+                        Layout.fillWidth: true
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        TextField {
+                            id: kbSearch
+                            Layout.fillWidth: true
+                            placeholderText: qsTr("Filter actions or shortcuts...")
+                        }
+                        Button {
+                            text: qsTr("Reset All")
+                            onClicked: {
+                                kbDraft = JSON.parse(appBridge.reset_keybindings_defaults())
+                                recordingActionId = ""
+                                kbRevision += 1
+                            }
+                        }
+                    }
+
+                    // Key Capture Banner
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: visible ? 36 : 0
+                        visible: dlg.recordingActionId.length > 0
+                        radius: 6
+                        color: theme ? Qt.rgba(theme.primaryColor.r, theme.primaryColor.g, theme.primaryColor.b, 0.2) : "#20404a"
+                        border.color: theme ? theme.primaryColor : "#3daee9"
+
+                        Item {
+                            id: keyCaptureTarget
+                            anchors.fill: parent
+                            focus: dlg.recordingActionId.length > 0
+                            Keys.onPressed: function(event) {
+                                if (dlg.recordingActionId.length === 0) return
+                                var seq = dlg.eventToShortcutString(event)
+                                if (seq.length > 0) {
+                                    var copy = Object.assign({}, dlg.kbDraft)
+                                    copy[dlg.recordingActionId] = seq
+                                    dlg.kbDraft = copy
+                                    dlg.recordingActionId = ""
+                                    dlg.kbRevision += 1
+                                }
+                                event.accepted = true
+                            }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            Label {
+                                Layout.fillWidth: true
+                                font.bold: true
+                                font.pixelSize: 12
+                                text: qsTr("Press the new key combination now for '%1'...").arg(dlg.recordingActionId)
+                            }
+                            Button {
+                                text: qsTr("Cancel")
+                                onClicked: dlg.recordingActionId = ""
+                            }
+                        }
+                    }
+
+                    Label {
+                        visible: dlg.findConflictMessage().length > 0
+                        text: dlg.findConflictMessage()
+                        color: "#f59e0b"
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+
+                    Frame {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        padding: 4
+                        ListView {
+                            anchors.fill: parent
+                            clip: true
+                            spacing: 4
+                            model: dlg.filteredKeyBindings()
+                            ScrollBar.vertical: ScrollBar { width: 8; policy: ScrollBar.AsNeeded }
+                            delegate: RowLayout {
+                                width: ListView.view.width - 10
+                                height: 34
+                                spacing: 8
+
+                                Label {
+                                    text: modelData.group
+                                    font.pixelSize: 10
+                                    Layout.preferredWidth: 105
+                                    elide: Text.ElideRight
+                                    color: theme ? theme.textSecondaryColor : "#888888"
+                                }
+                                Label {
+                                    text: modelData.label
+                                    font.pixelSize: 12
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+                                Button {
+                                    text: dlg.recordingActionId === modelData.id ? qsTr("Press key...") : (modelData.seq.length > 0 ? modelData.seq : qsTr("(None)"))
+                                    highlighted: dlg.recordingActionId === modelData.id
+                                    Layout.preferredWidth: 125
+                                    onClicked: {
+                                        dlg.recordingActionId = (dlg.recordingActionId === modelData.id) ? "" : modelData.id
+                                        if (dlg.recordingActionId.length > 0) keyCaptureTarget.forceActiveFocus()
+                                    }
+                                }
+                                Button {
+                                    text: qsTr("Reset")
+                                    enabled: modelData.seq !== (dlg.kbDefaults[modelData.id] || "")
+                                    onClicked: {
+                                        var copy = Object.assign({}, dlg.kbDraft)
+                                        copy[modelData.id] = dlg.kbDefaults[modelData.id] || ""
+                                        dlg.kbDraft = copy
+                                        dlg.kbRevision += 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 8: Updates & Background Checker Daemon
+                ColumnLayout {
+                    spacing: 10
+                    Label { text: qsTr("Auto-Updater & Background Update Daemon"); font.bold: true; font.pixelSize: 15 }
+
+                    GroupBox {
+                        title: qsTr("Release Status (GitHub Stable Channel)")
+                        Layout.fillWidth: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 6
+                            Label {
+                                text: qsTr("Installed Version: v%1   |   Latest Stable: v%2").arg(appBridge.app_version).arg(appBridge.update_latest_version || appBridge.app_version)
+                                font.bold: true
+                            }
+                            Label {
+                                text: appBridge.update_status_message
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                                color: appBridge.update_available ? (theme ? theme.primaryColor : "#3daee9") : (theme ? theme.textSecondaryColor : "#888888")
+                            }
+                            RowLayout {
+                                spacing: 8
+                                Button {
+                                    text: appBridge.update_checking ? qsTr("Checking...") : qsTr("Check Now")
+                                    enabled: !appBridge.update_checking && !appBridge.update_installing
+                                    onClicked: appBridge.check_for_updates(true)
+                                }
+                                Button {
+                                    text: appBridge.update_installing ? qsTr("Installing...") : qsTr("Download & Install Update")
+                                    highlighted: appBridge.update_available
+                                    enabled: appBridge.update_available && !appBridge.update_installing && !appBridge.update_checking
+                                    onClicked: appBridge.install_available_update()
+                                }
+                                Button {
+                                    visible: appBridge.update_restart_required
+                                    text: qsTr("Restart Now")
+                                    highlighted: true
+                                    onClicked: appBridge.restart_application()
+                                }
+                            }
+                        }
+                    }
+
+                    GroupBox {
+                        title: qsTr("Background Checker Daemon & Schedule")
+                        Layout.fillWidth: true
+                        ColumnLayout {
+                            anchors.fill: parent
+                            spacing: 8
+                            CheckBox {
+                                id: autoCheckUpdatesCb
+                                text: qsTr("Automatically check for new stable GitHub releases")
+                            }
+                            CheckBox {
+                                id: updateDaemonCb
+                                text: qsTr("Run background update checker daemon (in-app & systemd user unit)")
+                            }
+                            CheckBox {
+                                id: autoUpdateCb
+                                text: qsTr("Automatically download and install stable updates (SHA-256 verified)")
+                            }
+                            RowLayout {
+                                spacing: 10
+                                Label { text: qsTr("Check interval:") }
+                                ComboBox {
+                                    id: updateIntervalCombo
+                                    model: [qsTr("Every 1 hour"), qsTr("Every 6 hours"), qsTr("Every 12 hours"), qsTr("Every 24 hours"), qsTr("Weekly (168 hours)")]
+                                }
+                            }
+                        }
+                    }
+
+                    Frame {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        visible: appBridge.update_release_notes.length > 0
+                        ScrollView {
+                            anchors.fill: parent
+                            TextArea {
+                                readOnly: true
+                                wrapMode: TextArea.Wrap
+                                text: appBridge.update_release_notes
+                            }
+                        }
+                    }
+                    Item { Layout.fillHeight: appBridge.update_release_notes.length === 0 }
+                }
             }
         }
 
@@ -423,6 +794,15 @@ Dialog {
                     if (dlg.activeCategory === 3) {
                         appBridge.reset_services_defaults()
                         dlg.reloadServices()
+                    } else if (dlg.activeCategory === 7) {
+                        dlg.kbDraft = JSON.parse(appBridge.reset_keybindings_defaults())
+                        dlg.recordingActionId = ""
+                        dlg.kbRevision += 1
+                    } else if (dlg.activeCategory === 8) {
+                        autoCheckUpdatesCb.checked = true
+                        updateDaemonCb.checked = true
+                        autoUpdateCb.checked = false
+                        updateIntervalCombo.currentIndex = 1
                     } else {
                         themeCombo.currentIndex = 0
                         iconPackCombo.currentIndex = 0

@@ -37,6 +37,137 @@ ApplicationWindow {
     property bool contextTargetIsDir: false
     property var tabs: [{ path: appBridge.current_path, label: tabLabel(appBridge.current_path) }]
     property var customServiceActions: []
+    property bool secondaryPaneActive: false
+    property var keyMap: ({})
+    property var pendingDeletePaths: []
+    property bool pendingDeleteUseTrash: true
+
+    function reloadKeybindings() {
+        try {
+            keyMap = JSON.parse(appBridge.keybindings_json || appBridge.get_keybindings_json())
+        } catch (e) {
+            keyMap = {}
+        }
+    }
+
+    function kb(actionId, fallback) {
+        if (keyMap && keyMap[actionId] !== undefined) return keyMap[actionId]
+        return fallback
+    }
+
+    function activeFileView() {
+        return (splitViewEnabled && secondaryPaneActive) ? secondaryFileView : fileView
+    }
+
+    function isTextInputFocused() {
+        var f = activeFocusItem
+        if (!f) return false
+        return f.cursorPosition !== undefined || f.echoMode !== undefined
+    }
+
+    function noModalDialogOpen() {
+        return !preferencesDialog.opened && !renameDialog.opened && !newFolderDialog.opened
+            && !newFileDialog.opened && !batchRenameDialog.opened && !githubDialog.opened
+            && !themeEditorDialog.opened && !shortcutsDialog.opened && !aboutDialog.opened
+            && !drivesManagerDialog.opened && !fileSearchDialog.opened && !cacheCleanerDialog.opened
+            && !largeFilesDialog.opened && !appUninstallerDialog.opened
+            && !downloadServicesDialog.opened && !toolbarConfigDialog.opened
+            && !confirmDeleteDialog.opened
+    }
+
+    function canRunViewShortcut() {
+        return noModalDialogOpen() && !isTextInputFocused() && !locationBar.editing
+    }
+
+    function nextTab() {
+        if (tabs.length <= 1) return
+        var nextIdx = (tabBar.currentIndex + 1) % tabs.length
+        tabBar.currentIndex = nextIdx
+        appBridge.navigate_to(tabs[nextIdx].path)
+    }
+
+    function prevTab() {
+        if (tabs.length <= 1) return
+        var prevIdx = (tabBar.currentIndex - 1 + tabs.length) % tabs.length
+        tabBar.currentIndex = prevIdx
+        appBridge.navigate_to(tabs[prevIdx].path)
+    }
+
+    function renameSelectedOrFocused() {
+        var view = activeFileView()
+        if (selectedFiles.length > 1) {
+            batchRenameDialog.open()
+            return
+        }
+        var targetPath = selectedFiles.length === 1 ? selectedFiles[0] : view.focusedPath
+        if (!targetPath || targetPath.length === 0) return
+        var parts = targetPath.split("/")
+        var name = parts.length > 0 ? parts[parts.length - 1] : ""
+        contextTargetPath = targetPath
+        contextTargetName = name
+        renameInput.text = name
+        renameDialog.open()
+    }
+
+    function requestDeleteSelected(useTrash) {
+        var view = activeFileView()
+        var targets = selectedFiles.length > 0 ? selectedFiles.slice() : (view.focusedPath.length > 0 ? [view.focusedPath] : [])
+        if (targets.length === 0) return
+        if (!useTrash || appBridge.confirm_delete) {
+            pendingDeletePaths = targets
+            pendingDeleteUseTrash = useTrash
+            confirmDeleteDialog.open()
+        } else {
+            appBridge.delete_items(targets.join("\n"), true)
+            view.clearSelection()
+        }
+    }
+
+    function duplicateSelected() {
+        var view = activeFileView()
+        var targets = selectedFiles.length > 0 ? selectedFiles : (view.focusedPath.length > 0 ? [view.focusedPath] : [])
+        for (var i = 0; i < targets.length; i++) {
+            appBridge.duplicate_item(targets[i])
+        }
+    }
+
+    function formatShortcutsText() {
+        var rows = [
+            [kb("go_back", "Backspace") + " / Alt+Left", qsTr("Go Back / Previous Directory")],
+            [kb("go_forward", "Alt+Right"), qsTr("Go Forward")],
+            [kb("go_up", "Alt+Up"), qsTr("Go to Parent Directory")],
+            [kb("go_home", "Alt+Home"), qsTr("Go Home")],
+            [kb("focus_location", "Ctrl+L"), qsTr("Focus Location Bar")],
+            [kb("refresh", "F5"), qsTr("Reload Directory")],
+            ["Arrow Keys / Home / End / PgUp / PgDn", qsTr("Move Selection")],
+            ["Shift + Arrow Keys / Home / End", qsTr("Contiguous Multi-Selection")],
+            ["Ctrl + Arrow Keys + Space", qsTr("Move Focus & Toggle Multi-Selection")],
+            ["Type characters", qsTr("Type-ahead Quick Jump")],
+            [kb("open_selected", "Return"), qsTr("Open Folder or File")],
+            [kb("rename_item", "F2"), qsTr("Rename / Batch Rename")],
+            [kb("delete_trash", "Delete"), qsTr("Move Selected to Trash")],
+            [kb("delete_permanent", "Shift+Delete"), qsTr("Delete Selected Permanently")],
+            [kb("duplicate_item", "Ctrl+D"), qsTr("Duplicate Selected")],
+            [kb("select_all", "Ctrl+A") + " / " + kb("invert_selection", "Ctrl+I"), qsTr("Select All / Invert Selection")],
+            [kb("clear_selection", "Escape"), qsTr("Clear Selection")],
+            [kb("cut", "Ctrl+X") + " / " + kb("copy", "Ctrl+C") + " / " + kb("paste", "Ctrl+V"), qsTr("Cut / Copy / Paste")],
+            [kb("filter_folder", "Ctrl+F") + " / " + kb("recursive_search", "Ctrl+Shift+F"), qsTr("Quick Filter / Recursive Search")],
+            [kb("toggle_hidden", "Ctrl+H"), qsTr("Toggle Hidden Files")],
+            [kb("new_tab", "Ctrl+T") + " / " + kb("close_tab", "Ctrl+W"), qsTr("New Tab / Close Tab")],
+            [kb("next_tab", "Ctrl+Tab") + " / " + kb("prev_tab", "Ctrl+Shift+Tab"), qsTr("Next / Previous Tab")],
+            [kb("view_grid", "Ctrl+1") + " / " + kb("view_list", "Ctrl+2") + " / " + kb("view_compact", "Ctrl+3"), qsTr("Grid / List / Compact View")],
+            [kb("toggle_split_view", "F3") + " / " + kb("switch_pane", "F6"), qsTr("Split View / Switch Active Pane")],
+            [kb("toggle_inspector", "F11"), qsTr("Inspector / Properties Panel")],
+            [kb("toggle_terminal", "Shift+F4") + " / " + kb("open_external_terminal", "F4"), qsTr("Embedded / External Terminal")],
+            [kb("toggle_sidebar", "Ctrl+B") + " / " + kb("toggle_sharing", "Ctrl+Shift+P"), qsTr("Toggle Sidebar / LAN Airdrop")],
+            [kb("open_studio", "F12") + " / " + kb("open_preferences", "Ctrl+,"), qsTr("All-in-One Studio / Preferences")]
+        ]
+        var lines = []
+        for (var i = 0; i < rows.length; i++) {
+            lines.push(rows[i][0] + "   —   " + rows[i][1])
+        }
+        return lines.join("\n")
+    }
 
     function ping() {
         return true
@@ -170,7 +301,9 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        reloadKeybindings()
         reloadCustomServices()
+        Qt.callLater(function() { fileView.forceActiveFocus() })
         if (appBridge.studio_open_request_path && appBridge.studio_open_request_path.length > 0) {
             root.openStudioFile(appBridge.studio_open_request_path)
         }
@@ -233,7 +366,59 @@ ApplicationWindow {
         function onTools_changed() {
             root.reloadCustomServices()
         }
+        function onKeybindings_changed() {
+            root.reloadKeybindings()
+        }
     }
+
+    Timer {
+        id: updatePollTimer
+        interval: (appBridge.update_checking || appBridge.update_installing) ? 1000 : 30000
+        running: true
+        repeat: true
+        onTriggered: appBridge.poll_update_state()
+    }
+
+    // Customizable Global & View-Safe Keyboard Shortcuts
+    Shortcut { sequence: root.kb("go_back", "Backspace"); enabled: root.canRunViewShortcut(); onActivated: { if (root.splitViewEnabled && root.secondaryPaneActive) { secondaryFileView.clearSelection(); appBridge.go_up_secondary() } else { fileView.clearSelection(); appBridge.go_back_or_up() } } }
+    Shortcut { sequence: root.kb("go_forward", "Alt+Right"); enabled: root.canRunViewShortcut() && appBridge.can_go_forward; onActivated: appBridge.go_forward() }
+    Shortcut { sequence: root.kb("go_up", "Alt+Up"); enabled: root.canRunViewShortcut(); onActivated: { if (root.splitViewEnabled && root.secondaryPaneActive) appBridge.go_up_secondary(); else appBridge.go_up() } }
+    Shortcut { sequence: root.kb("go_home", "Alt+Home"); enabled: root.canRunViewShortcut(); onActivated: appBridge.go_home() }
+    Shortcut { sequence: root.kb("focus_location", "Ctrl+L"); enabled: root.noModalDialogOpen(); onActivated: locationBar.startEditing() }
+    Shortcut { sequence: root.kb("refresh", "F5"); enabled: root.noModalDialogOpen(); onActivated: appBridge.refresh() }
+    Shortcut { sequence: root.kb("rename_item", "F2"); enabled: root.canRunViewShortcut(); onActivated: root.renameSelectedOrFocused() }
+    Shortcut { sequence: root.kb("delete_trash", "Delete"); enabled: root.canRunViewShortcut(); onActivated: root.requestDeleteSelected(true) }
+    Shortcut { sequence: root.kb("delete_permanent", "Shift+Delete"); enabled: root.canRunViewShortcut(); onActivated: root.requestDeleteSelected(false) }
+    Shortcut { sequence: root.kb("duplicate_item", "Ctrl+D"); enabled: root.canRunViewShortcut(); onActivated: root.duplicateSelected() }
+    Shortcut { sequence: root.kb("new_folder", "Ctrl+Shift+N"); enabled: root.noModalDialogOpen(); onActivated: newFolderDialog.open() }
+    Shortcut { sequence: root.kb("new_file", "Ctrl+Alt+N"); enabled: root.noModalDialogOpen(); onActivated: newFileDialog.open() }
+    Shortcut { sequence: root.kb("select_all", "Ctrl+A"); enabled: root.canRunViewShortcut(); onActivated: root.activeFileView().selectAllVisible() }
+    Shortcut { sequence: root.kb("invert_selection", "Ctrl+I"); enabled: root.canRunViewShortcut(); onActivated: root.activeFileView().invertSelectionVisible() }
+    Shortcut { sequence: root.kb("clear_selection", "Escape"); enabled: root.canRunViewShortcut(); onActivated: root.activeFileView().clearSelection() }
+    Shortcut { sequence: root.kb("cut", "Ctrl+X"); enabled: root.canRunViewShortcut() && root.selectedFiles.length > 0; onActivated: appBridge.set_clipboard(root.selectedFiles.join("\n"), "cut") }
+    Shortcut { sequence: root.kb("copy", "Ctrl+C"); enabled: root.canRunViewShortcut() && root.selectedFiles.length > 0; onActivated: appBridge.set_clipboard(root.selectedFiles.join("\n"), "copy") }
+    Shortcut { sequence: root.kb("paste", "Ctrl+V"); enabled: root.canRunViewShortcut() && appBridge.clipboard_count > 0; onActivated: appBridge.paste_clipboard() }
+    Shortcut { sequence: root.kb("compress_zip", "Ctrl+Shift+Z"); enabled: root.canRunViewShortcut() && root.selectedFiles.length > 0; onActivated: appBridge.compress_items_optimal(root.selectedFiles.join("\n"), "", "zip") }
+    Shortcut { sequence: root.kb("filter_folder", "Ctrl+F"); enabled: root.noModalDialogOpen(); onActivated: searchBar.open() }
+    Shortcut { sequence: root.kb("recursive_search", "Ctrl+Shift+F"); enabled: root.noModalDialogOpen(); onActivated: fileSearchDialog.open() }
+    Shortcut { sequence: root.kb("toggle_hidden", "Ctrl+H"); enabled: root.noModalDialogOpen(); onActivated: appBridge.set_show_hidden(!appBridge.show_hidden) }
+    Shortcut { sequence: root.kb("new_tab", "Ctrl+T"); enabled: root.noModalDialogOpen(); onActivated: root.addTab(appBridge.current_path) }
+    Shortcut { sequence: root.kb("close_tab", "Ctrl+W"); enabled: root.noModalDialogOpen() && root.tabs.length > 1; onActivated: root.closeTab(tabBar.currentIndex) }
+    Shortcut { sequence: root.kb("next_tab", "Ctrl+Tab"); enabled: root.noModalDialogOpen() && root.tabs.length > 1; onActivated: root.nextTab() }
+    Shortcut { sequence: root.kb("prev_tab", "Ctrl+Shift+Tab"); enabled: root.noModalDialogOpen() && root.tabs.length > 1; onActivated: root.prevTab() }
+    Shortcut { sequence: root.kb("view_grid", "Ctrl+1"); enabled: root.canRunViewShortcut(); onActivated: root.viewMode = 0 }
+    Shortcut { sequence: root.kb("view_list", "Ctrl+2"); enabled: root.canRunViewShortcut(); onActivated: root.viewMode = 1 }
+    Shortcut { sequence: root.kb("view_compact", "Ctrl+3"); enabled: root.canRunViewShortcut(); onActivated: root.viewMode = 2 }
+    Shortcut { sequence: root.kb("toggle_split_view", "F3"); enabled: root.noModalDialogOpen(); onActivated: root.splitViewEnabled = !root.splitViewEnabled }
+    Shortcut { sequence: root.kb("switch_pane", "F6"); enabled: root.noModalDialogOpen() && root.splitViewEnabled; onActivated: { if (root.secondaryPaneActive) fileView.forceActiveFocus(); else secondaryFileView.forceActiveFocus() } }
+    Shortcut { sequence: root.kb("toggle_inspector", "F11"); enabled: root.noModalDialogOpen(); onActivated: root.inspectorVisible = !root.inspectorVisible }
+    Shortcut { sequence: "Alt+Return"; enabled: root.canRunViewShortcut(); onActivated: root.inspectorVisible = !root.inspectorVisible }
+    Shortcut { sequence: root.kb("toggle_sidebar", "Ctrl+B"); enabled: root.noModalDialogOpen(); onActivated: root.sidebarCollapsed = !root.sidebarCollapsed }
+    Shortcut { sequence: root.kb("toggle_terminal", "Shift+F4"); enabled: root.noModalDialogOpen(); onActivated: root.terminalVisible = !root.terminalVisible }
+    Shortcut { sequence: root.kb("open_external_terminal", "F4"); enabled: root.noModalDialogOpen(); onActivated: appBridge.open_terminal(appBridge.current_path) }
+    Shortcut { sequence: root.kb("toggle_sharing", "Ctrl+Shift+P"); enabled: root.noModalDialogOpen(); onActivated: root.sharingPanelVisible = !root.sharingPanelVisible }
+    Shortcut { sequence: root.kb("open_preferences", "Ctrl+,"); enabled: root.noModalDialogOpen(); onActivated: preferencesDialog.open() }
+    Shortcut { sequence: root.kb("open_studio", "F12"); enabled: root.noModalDialogOpen(); onActivated: { if (root.selectedFiles.length > 0) root.openStudioFile(root.selectedFiles[0]); else root.openStudioFile("") } }
 
     // Custom Title Bar only on non-Wayland platforms
     TitleBar {
@@ -257,12 +442,10 @@ ApplicationWindow {
             }
             Action {
                 text: qsTr("New &Tab")
-                shortcut: "Ctrl+T"
                 onTriggered: root.addTab(appBridge.current_path)
             }
             Action {
                 text: qsTr("New &Folder...")
-                shortcut: "Ctrl+Shift+N"
                 onTriggered: newFolderDialog.open()
             }
             MenuItem {
@@ -299,12 +482,11 @@ ApplicationWindow {
             title: qsTr("&Edit")
             Action {
                 text: qsTr("Select &All")
-                shortcut: StandardKey.SelectAll
-                onTriggered: fileView.selectAllVisible()
+                onTriggered: root.activeFileView().selectAllVisible()
             }
             MenuItem {
                 text: qsTr("&Invert Selection")
-                onTriggered: fileView.invertSelectionVisible()
+                onTriggered: root.activeFileView().invertSelectionVisible()
             }
             MenuItem {
                 text: qsTr("Show Multi-Select &Checkboxes")
@@ -315,19 +497,16 @@ ApplicationWindow {
             MenuSeparator {}
             Action {
                 text: qsTr("Cu&t")
-                shortcut: StandardKey.Cut
                 enabled: root.selectedFiles.length > 0
                 onTriggered: appBridge.set_clipboard(root.selectedFiles.join("\n"), "cut")
             }
             Action {
                 text: qsTr("&Copy")
-                shortcut: StandardKey.Copy
                 enabled: root.selectedFiles.length > 0
                 onTriggered: appBridge.set_clipboard(root.selectedFiles.join("\n"), "copy")
             }
             Action {
                 text: qsTr("&Paste")
-                shortcut: StandardKey.Paste
                 enabled: appBridge.clipboard_count > 0
                 onTriggered: appBridge.paste_clipboard()
             }
@@ -344,18 +523,15 @@ ApplicationWindow {
             MenuSeparator {}
             Action {
                 text: qsTr("&Filter Current Folder")
-                shortcut: StandardKey.Find
                 onTriggered: searchBar.open()
             }
             Action {
                 text: qsTr("Recursive &File Search...")
-                shortcut: "Ctrl+Shift+F"
                 onTriggered: fileSearchDialog.open()
             }
             MenuSeparator {}
             Action {
                 text: qsTr("&Preferences / Configure...")
-                shortcut: "Ctrl+,"
                 onTriggered: preferencesDialog.open()
             }
         }
@@ -364,12 +540,10 @@ ApplicationWindow {
             title: qsTr("&View")
             Action {
                 text: qsTr("&Reload")
-                shortcut: StandardKey.Refresh
                 onTriggered: appBridge.refresh()
             }
             Action {
                 text: qsTr("Show &Hidden Files")
-                shortcut: "Ctrl+H"
                 checkable: true
                 checked: appBridge.show_hidden
                 onToggled: appBridge.set_show_hidden(checked)
@@ -400,26 +574,22 @@ ApplicationWindow {
             MenuSeparator {}
             Action {
                 text: qsTr("Split View (&Dual Pane)")
-                shortcut: "F3"
                 checkable: true
                 checked: root.splitViewEnabled
                 onTriggered: root.splitViewEnabled = !root.splitViewEnabled
             }
             Action {
                 text: qsTr("&Inspector / Info Panel")
-                shortcut: "F11"
                 checkable: true
                 checked: root.inspectorVisible
                 onTriggered: root.inspectorVisible = !root.inspectorVisible
             }
             Action {
                 text: qsTr("Toggle &Sidebar")
-                shortcut: "Ctrl+B"
                 onTriggered: root.sidebarCollapsed = !root.sidebarCollapsed
             }
             Action {
                 text: qsTr("Toggle &Sharing Panel")
-                shortcut: "Ctrl+Shift+P"
                 onTriggered: root.sharingPanelVisible = !root.sharingPanelVisible
             }
             MenuSeparator {}
@@ -437,10 +607,10 @@ ApplicationWindow {
             title: qsTr("&Go")
             Action { text: qsTr("&Back"); shortcut: StandardKey.Back; enabled: appBridge.can_go_back; onTriggered: appBridge.go_back() }
             Action { text: qsTr("&Forward"); shortcut: StandardKey.Forward; enabled: appBridge.can_go_forward; onTriggered: appBridge.go_forward() }
-            Action { text: qsTr("&Up"); shortcut: "Alt+Up"; onTriggered: appBridge.go_up() }
-            Action { text: qsTr("&Home"); shortcut: "Alt+Home"; onTriggered: appBridge.go_home() }
+            Action { text: qsTr("&Up"); onTriggered: appBridge.go_up() }
+            Action { text: qsTr("&Home"); onTriggered: appBridge.go_home() }
             MenuSeparator {}
-            Action { text: qsTr("&Location Bar"); shortcut: "Ctrl+L"; onTriggered: locationBar.startEditing() }
+            Action { text: qsTr("&Location Bar"); onTriggered: locationBar.startEditing() }
         }
 
         Menu {
@@ -465,16 +635,16 @@ ApplicationWindow {
             MenuSeparator {}
             Action {
                 text: qsTr("Toggle Embedded &Terminal")
-                shortcut: "Shift+F4"
                 onTriggered: root.terminalVisible = !root.terminalVisible
             }
-            Action { text: qsTr("Open External Terminal"); shortcut: "F4"; onTriggered: appBridge.open_terminal(appBridge.current_path) }
+            Action { text: qsTr("Open External Terminal"); onTriggered: appBridge.open_terminal(appBridge.current_path) }
             MenuItem { text: qsTr("Run Auto Drive &Error Diagnostic Script..."); onTriggered: { drivesManagerDialog.open(); drivesManagerDialog.logOutput = appBridge.run_drive_error_script("", "diagnose") } }
         }
 
         Menu {
             title: qsTr("&Help")
             MenuItem { text: qsTr("&Keyboard Shortcuts"); onTriggered: shortcutsDialog.open() }
+            MenuItem { text: qsTr("Check for &Updates..."); onTriggered: { preferencesDialog.activeCategory = 8; preferencesDialog.open(); appBridge.check_for_updates(true) } }
             MenuItem { text: qsTr("&About KaaL File Explorer"); onTriggered: aboutDialog.open() }
         }
     }
@@ -694,7 +864,66 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     theme: themeHelper
                     onSearchChanged: function(text) { appBridge.set_filter(text) }
-                    onClosed: appBridge.set_filter("")
+                    onClosed: {
+                        appBridge.set_filter("")
+                        fileView.forceActiveFocus()
+                    }
+                }
+
+                // Auto-Updater Notification Banner
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: visible ? 38 : 0
+                    visible: appBridge.update_available || appBridge.update_restart_required
+                    color: Qt.rgba(themeHelper.primaryColor.r, themeHelper.primaryColor.g, themeHelper.primaryColor.b, 0.16)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 8
+
+                        Label {
+                            Layout.fillWidth: true
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: themeHelper.textPrimaryColor
+                            text: appBridge.update_restart_required
+                                ? qsTr("KaaL File Explorer v%1 installed. Restart to apply.").arg(appBridge.update_latest_version)
+                                : qsTr("New stable release v%1 is available (current: v%2).").arg(appBridge.update_latest_version).arg(appBridge.app_version)
+                        }
+                        Button {
+                            visible: !appBridge.update_restart_required
+                            enabled: !appBridge.update_installing
+                            text: appBridge.update_installing ? qsTr("Installing...") : qsTr("Update Now")
+                            highlighted: true
+                            onClicked: appBridge.install_available_update()
+                        }
+                        Button {
+                            visible: appBridge.update_restart_required
+                            text: qsTr("Restart Now")
+                            highlighted: true
+                            onClicked: appBridge.restart_application()
+                        }
+                        Button {
+                            visible: !appBridge.update_restart_required && !appBridge.update_installing
+                            text: qsTr("Details")
+                            onClicked: {
+                                preferencesDialog.activeCategory = 8
+                                preferencesDialog.open()
+                            }
+                        }
+                        Button {
+                            visible: !appBridge.update_restart_required && !appBridge.update_installing
+                            text: qsTr("Skip")
+                            onClicked: appBridge.skip_update_version(appBridge.update_latest_version)
+                        }
+                    }
+
+                    Rectangle {
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                        height: 1; color: themeHelper.borderColor
+                    }
                 }
 
                 // Tab Bar
@@ -777,6 +1006,7 @@ ApplicationWindow {
 
                             FileView {
                                 id: fileView
+                                isSecondaryPane: false
                                 SplitView.fillWidth: true
                                 SplitView.fillHeight: true
                                 SplitView.minimumWidth: 260
@@ -790,6 +1020,8 @@ ApplicationWindow {
                                 showType: appBridge.card_show_type
                                 showRating: appBridge.card_show_rating
                                 theme: themeHelper
+
+                                onPaneFocused: root.secondaryPaneActive = false
 
                                 onItemActivated: function(path, isDir) {
                                     if (isDir) root.navigateTo(path)
@@ -846,6 +1078,7 @@ ApplicationWindow {
 
                                 FileView {
                                     id: secondaryFileView
+                                    isSecondaryPane: true
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     modelRef: secondaryFileModel
@@ -858,6 +1091,8 @@ ApplicationWindow {
                                     showType: appBridge.card_show_type
                                     showRating: appBridge.card_show_rating
                                     theme: themeHelper
+
+                                    onPaneFocused: root.secondaryPaneActive = true
 
                                     onItemActivated: function(path, isDir) {
                                         if (isDir) appBridge.navigate_secondary(path)
@@ -1249,15 +1484,53 @@ ApplicationWindow {
     }
 
     Dialog {
+        id: confirmDeleteDialog
+        title: root.pendingDeleteUseTrash ? qsTr("Move to Trash") : qsTr("Delete Permanently")
+        modal: true
+        anchors.centerIn: parent
+        standardButtons: Dialog.Yes | Dialog.No
+        Label {
+            text: root.pendingDeleteUseTrash
+                ? qsTr("Move %1 selected item(s) to Trash?").arg(root.pendingDeletePaths.length)
+                : qsTr("Permanently delete %1 selected item(s)? This cannot be undone.").arg(root.pendingDeletePaths.length)
+            wrapMode: Text.WordWrap
+        }
+        onAccepted: {
+            appBridge.delete_items(root.pendingDeletePaths.join("\n"), root.pendingDeleteUseTrash)
+            root.activeFileView().clearSelection()
+            root.pendingDeletePaths = []
+        }
+    }
+
+    Dialog {
         id: shortcutsDialog
         title: qsTr("Keyboard Shortcuts")
         modal: true
+        width: 560
+        height: 520
         anchors.centerIn: parent
         standardButtons: Dialog.Close
 
-        Label {
-            text: "Ctrl+L  Focus Location Bar\nCtrl+A  Select All Files & Folders\nCtrl+F  Filter Current Folder\nCtrl+Shift+F  Recursive File & Content Search\nCtrl+H  Toggle Hidden Files\nF3  Dolphin Split View (Dual Pane)\nF11  Inspector / Checksum Panel\nShift+F4  Embedded Terminal Drawer\nF4  External Terminal Here\nCtrl+B  Toggle Sidebar\nCtrl+T  New Tab\nCtrl+Shift+N  New Folder\nCtrl+Shift+P  Toggle LAN Sharing\nCtrl+,  Configure KaaL File Explorer"
-            font.pixelSize: 12
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+            ScrollView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Label {
+                    text: root.formatShortcutsText()
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+            }
+            Button {
+                text: qsTr("Customize Key Bindings in Preferences...")
+                onClicked: {
+                    shortcutsDialog.close()
+                    preferencesDialog.activeCategory = 7
+                    preferencesDialog.open()
+                }
+            }
         }
     }
 

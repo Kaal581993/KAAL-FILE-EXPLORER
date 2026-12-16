@@ -25,6 +25,7 @@ Item {
     property int iconSize: 48
     property bool singleClickOpen: false
     property bool selected: false
+    property bool focused: false
     property bool showCheckboxes: true
     property bool showItemCount: true
     property bool showTimestamps: true
@@ -50,8 +51,10 @@ Item {
         color: root.selected
             ? (theme ? Qt.rgba(theme.selectedColor.r, theme.selectedColor.g, theme.selectedColor.b, 0.28) : "#3daee9")
             : (mouseArea.containsMouse ? (theme ? theme.hoverColor : "#e8eaef") : "transparent")
-        border.color: root.selected ? root.effectivePrimary : "transparent"
-        border.width: root.selected ? 1.5 : 0
+        border.color: root.selected
+            ? root.effectivePrimary
+            : (root.focused ? Qt.rgba(root.effectivePrimary.r, root.effectivePrimary.g, root.effectivePrimary.b, 0.78) : "transparent")
+        border.width: root.selected ? (root.focused ? 2 : 1.5) : (root.focused ? 1.2 : 0)
         radius: 6
     }
 

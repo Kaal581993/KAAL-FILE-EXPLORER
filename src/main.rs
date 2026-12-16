@@ -157,6 +157,18 @@ struct Args {
     /// Run reproducible high-volume copy, low-TBW & optimal compression benchmark and exit
     #[arg(long)]
     bench_io: bool,
+
+    /// Check GitHub Releases for a newer stable version and exit
+    #[arg(long)]
+    check_updates: bool,
+
+    /// Download and install a newer stable release if available (use with --check-updates)
+    #[arg(long)]
+    apply_update: bool,
+
+    /// Run headless background update checker / auto-updater daemon
+    #[arg(long)]
+    update_daemon: bool,
 }
 
 #[allow(non_snake_case)]
@@ -307,6 +319,10 @@ struct PreferencesUpdate {
     custom_accent_color: Option<String>,
     custom_text_color: Option<String>,
     custom_folder_color: Option<String>,
+    auto_check_updates: Option<bool>,
+    auto_update_enabled: Option<bool>,
+    update_daemon_enabled: Option<bool>,
+    update_check_interval_hours: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -398,6 +414,19 @@ struct AppBridge {
     github_signed_in: qt_property!(bool; NOTIFY github_changed),
     github_user: qt_property!(QString; NOTIFY github_changed),
     github_auth_source: qt_property!(QString; NOTIFY github_changed),
+    keybindings_json: qt_property!(QString; NOTIFY keybindings_changed),
+    auto_check_updates: qt_property!(bool; NOTIFY update_changed),
+    auto_update_enabled: qt_property!(bool; NOTIFY update_changed),
+    update_daemon_enabled: qt_property!(bool; NOTIFY update_changed),
+    update_check_interval_hours: qt_property!(i32; NOTIFY update_changed),
+    update_available: qt_property!(bool; NOTIFY update_changed),
+    update_latest_version: qt_property!(QString; NOTIFY update_changed),
+    update_release_url: qt_property!(QString; NOTIFY update_changed),
+    update_release_notes: qt_property!(QString; NOTIFY update_changed),
+    update_status_message: qt_property!(QString; NOTIFY update_changed),
+    update_restart_required: qt_property!(bool; NOTIFY update_changed),
+    update_checking: qt_property!(bool; NOTIFY update_changed),
+    update_installing: qt_property!(bool; NOTIFY update_changed),
 
     // Tool summary counters
     cache_total_text: qt_property!(QString; NOTIFY tools_changed),
@@ -432,6 +461,8 @@ struct AppBridge {
     tools_changed: qt_signal!(),
     studio_requested: qt_signal!(),
     github_changed: qt_signal!(),
+    keybindings_changed: qt_signal!(),
+    update_changed: qt_signal!(),
 
     navigate_to: qt_method!(
         fn navigate_to(&mut self, path: QString) {
@@ -474,6 +505,36 @@ struct AppBridge {
                 let p = parent.to_string_lossy().to_string();
                 if !p.is_empty() {
                     self.navigate_internal(&p, true);
+                }
+            }
+        }
+    ),
+
+    go_back_or_up: qt_method!(
+        fn go_back_or_up(&mut self) {
+            if self.history_index > 0 {
+                self.history_index -= 1;
+                let target = self.history[self.history_index].clone();
+                self.navigate_internal(&target, false);
+            } else {
+                let cur = PathBuf::from(self.current_path.to_string());
+                if let Some(parent) = cur.parent() {
+                    let p = parent.to_string_lossy().to_string();
+                    if !p.is_empty() {
+                        self.navigate_internal(&p, true);
+                    }
+                }
+            }
+        }
+    ),
+
+    go_up_secondary: qt_method!(
+        fn go_up_secondary(&mut self) {
+            let cur = PathBuf::from(self.secondary_path.to_string());
+            if let Some(parent) = cur.parent() {
+                let p = parent.to_string_lossy().to_string();
+                if !p.is_empty() {
+                    self.load_secondary_directory(&p);
                 }
             }
         }
@@ -705,10 +766,34 @@ struct AppBridge {
                 self.app_config.appearance.custom_folder_color = v.clone();
                 self.custom_folder_color = v.into();
             }
+            if let Some(v) = upd.auto_check_updates {
+                self.app_config.update.auto_check_updates = v;
+                self.auto_check_updates = v;
+            }
+            if let Some(v) = upd.auto_update_enabled {
+                self.app_config.update.auto_update_enabled = v;
+                self.auto_update_enabled = v;
+            }
+            if let Some(v) = upd.update_check_interval_hours {
+                let hrs = v.clamp(1, 720) as u32;
+                self.app_config.update.update_check_interval_hours = hrs;
+                self.update_check_interval_hours = hrs as i32;
+            }
+            if let Some(v) = upd.update_daemon_enabled {
+                let changed = self.app_config.update.update_daemon_enabled != v;
+                self.app_config.update.update_daemon_enabled = v;
+                self.update_daemon_enabled = v;
+                if changed {
+                    if let Ok(exe) = std::env::current_exe() {
+                        let _ = utils::updater::sync_systemd_updater_unit(v, &exe);
+                    }
+                }
+            }
             self.sync_sort_to_config();
             self.persist_config();
             self.appearance_changed();
             self.sort_changed();
+            self.update_changed();
             let cur = self.current_path.to_string();
             self.load_directory(&cur);
             let sec = self.secondary_path.to_string();
@@ -963,39 +1048,57 @@ struct AppBridge {
 
     delete_item: qt_method!(
         fn delete_item(&mut self, path: QString, use_trash: bool) -> bool {
-            let target = PathBuf::from(path.to_string());
-            if let Some(rt) = &self.runtime {
-                if let Some(state) = &self.app_state {
-                    let res = rt.block_on(async {
-                        state
-                            .read()
-                            .await
-                            .file_system()
-                            .read()
-                            .await
-                            .delete(&target, use_trash)
-                            .await
-                    });
-                    match res {
-                        Ok(()) => {
-                            let cur = self.current_path.to_string();
-                            self.load_directory(&cur);
-                            let sec = self.secondary_path.to_string();
-                            if !sec.is_empty() {
-                                self.load_secondary_directory(&sec);
-                            }
-                            self.set_status(if use_trash {
-                                "Moved to Trash"
-                            } else {
-                                "Deleted permanently"
-                            });
-                            return true;
-                        }
-                        Err(e) => self.set_status(&format!("Delete failed: {}", e)),
-                    }
-                }
+            self.delete_items(path, use_trash) > 0
+        }
+    ),
+
+    delete_items: qt_method!(
+        fn delete_items(&mut self, paths_joined: QString, use_trash: bool) -> i32 {
+            let targets: Vec<PathBuf> = paths_joined
+                .to_string()
+                .lines()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+                .collect();
+            if targets.is_empty() {
+                return 0;
             }
-            false
+            let mut deleted = 0i32;
+            let mut last_err = String::new();
+            if let (Some(rt), Some(state)) = (&self.runtime, &self.app_state) {
+                let (ok_count, err) = rt.block_on(async {
+                    let st = state.read().await;
+                    let fs = st.file_system().read().await;
+                    let mut count = 0i32;
+                    let mut err_msg = String::new();
+                    for target in &targets {
+                        match fs.delete(target, use_trash).await {
+                            Ok(()) => count += 1,
+                            Err(e) => err_msg = e.to_string(),
+                        }
+                    }
+                    (count, err_msg)
+                });
+                deleted = ok_count;
+                last_err = err;
+            }
+            if deleted > 0 {
+                let cur = self.current_path.to_string();
+                self.load_directory(&cur);
+                let sec = self.secondary_path.to_string();
+                if !sec.is_empty() {
+                    self.load_secondary_directory(&sec);
+                }
+                self.set_status(&if use_trash {
+                    format!("Moved {} item(s) to Trash", deleted)
+                } else {
+                    format!("Deleted {} item(s) permanently", deleted)
+                });
+            } else if !last_err.is_empty() {
+                self.set_status(&format!("Delete failed: {}", last_err));
+            }
+            deleted
         }
     ),
 
@@ -2312,17 +2415,272 @@ struct AppBridge {
 
     get_filtered_paths_json: qt_method!(
         fn get_filtered_paths_json(&self) -> QString {
-            let needle = self.filter_text.to_string().trim().to_lowercase();
-            let paths: Vec<String> = if needle.is_empty() {
-                self.all_entries.iter().map(|i| i.path.to_string()).collect()
-            } else {
-                self.all_entries
-                    .iter()
-                    .filter(|i| i.name.to_string().to_lowercase().contains(&needle))
-                    .map(|i| i.path.to_string())
-                    .collect()
-            };
+            let paths: Vec<String> = self
+                .visible_pane_entries(false)
+                .into_iter()
+                .map(|i| i.path.to_string())
+                .collect();
             serde_json::to_string(&paths).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    get_pane_paths_json: qt_method!(
+        fn get_pane_paths_json(&self, is_secondary: bool) -> QString {
+            let paths: Vec<String> = self
+                .visible_pane_entries(is_secondary)
+                .into_iter()
+                .map(|i| i.path.to_string())
+                .collect();
+            serde_json::to_string(&paths).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    get_pane_item_at_json: qt_method!(
+        fn get_pane_item_at_json(&self, is_secondary: bool, idx: i32) -> QString {
+            if idx < 0 {
+                return QString::from("{}");
+            }
+            let entries = self.visible_pane_entries(is_secondary);
+            let Some(it) = entries.get(idx as usize) else {
+                return QString::from("{}");
+            };
+            serde_json::json!({
+                "name": it.name.to_string(),
+                "path": it.path.to_string(),
+                "isDir": it.isDir,
+                "icon": it.icon.to_string(),
+                "sizeText": it.sizeText.to_string(),
+                "modifiedText": it.modifiedText.to_string(),
+                "createdText": it.createdText.to_string(),
+                "accessedText": it.accessedText.to_string(),
+                "fileTypeText": it.fileTypeText.to_string(),
+                "rating": it.rating,
+                "permissions": it.permissions.to_string(),
+                "mimeType": it.mimeType.to_string(),
+            })
+            .to_string()
+            .into()
+        }
+    ),
+
+    find_pane_index_by_prefix: qt_method!(
+        fn find_pane_index_by_prefix(&self, is_secondary: bool, prefix: QString, start_idx: i32) -> i32 {
+            let needle = prefix.to_string().to_lowercase();
+            if needle.is_empty() {
+                return -1;
+            }
+            let entries = self.visible_pane_entries(is_secondary);
+            if entries.is_empty() {
+                return -1;
+            }
+            let len = entries.len();
+            let start = if start_idx >= 0 { (start_idx as usize) % len } else { 0 };
+            for offset in 0..len {
+                let i = (start + offset) % len;
+                if entries[i].name.to_string().to_lowercase().starts_with(&needle) {
+                    return i as i32;
+                }
+            }
+            -1
+        }
+    ),
+
+    // =========================================================================
+    // Key Bindings Configurator
+    // =========================================================================
+    get_keybindings_json: qt_method!(
+        fn get_keybindings_json(&self) -> QString {
+            let merged = self.app_config.resolved_key_bindings();
+            serde_json::to_string(&merged).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    get_default_keybindings_json: qt_method!(
+        fn get_default_keybindings_json(&self) -> QString {
+            let defs = core::default_key_bindings();
+            serde_json::to_string(&defs).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    set_keybindings_json: qt_method!(
+        fn set_keybindings_json(&mut self, json: QString) -> bool {
+            let Ok(map) = serde_json::from_str::<std::collections::BTreeMap<String, String>>(
+                &json.to_string(),
+            ) else {
+                self.set_status("Invalid key bindings payload");
+                return false;
+            };
+            self.app_config.keybindings = map;
+            let merged = self.app_config.resolved_key_bindings();
+            self.app_config.keybindings = merged.clone();
+            self.keybindings_json = serde_json::to_string(&merged)
+                .unwrap_or_else(|_| "{}".to_string())
+                .into();
+            self.persist_config();
+            self.keybindings_changed();
+            self.set_status("Key bindings saved");
+            true
+        }
+    ),
+
+    reset_keybindings_defaults: qt_method!(
+        fn reset_keybindings_defaults(&mut self) -> QString {
+            let defs = core::default_key_bindings();
+            self.app_config.keybindings = defs.clone();
+            let json = serde_json::to_string(&defs).unwrap_or_else(|_| "{}".to_string());
+            self.keybindings_json = json.clone().into();
+            self.persist_config();
+            self.keybindings_changed();
+            self.set_status("Key bindings reset to defaults");
+            json.into()
+        }
+    ),
+
+    // =========================================================================
+    // Auto-Updater & Background Update Daemon
+    // =========================================================================
+    check_for_updates: qt_method!(
+        fn check_for_updates(&mut self, force: bool) {
+            if self
+                .update_in_progress
+                .swap(true, std::sync::atomic::Ordering::SeqCst)
+            {
+                return;
+            }
+            self.update_checking = true;
+            self.update_status_message = QString::from("Checking GitHub Releases for stable updates...");
+            self.update_changed();
+
+            let cfg = self.app_config.clone();
+            let pending = self.pending_update_result.clone();
+            let in_prog = self.update_in_progress.clone();
+            if let Some(rt) = &self.runtime {
+                rt.spawn(async move {
+                    let res = tokio::task::spawn_blocking(move || {
+                        utils::updater::perform_configured_update_cycle(&cfg, force, None)
+                    })
+                    .await;
+                    let final_state = match res {
+                        Ok(Ok(st)) => st,
+                        Ok(Err(e)) => utils::updater::UpdateCheckResult {
+                            current_version: env!("CARGO_PKG_VERSION").to_string(),
+                            latest_version: env!("CARGO_PKG_VERSION").to_string(),
+                            status_message: format!("Update check error: {}", e),
+                            checked_at: chrono::Utc::now().timestamp(),
+                            ..Default::default()
+                        },
+                        Err(e) => utils::updater::UpdateCheckResult {
+                            current_version: env!("CARGO_PKG_VERSION").to_string(),
+                            status_message: format!("Update check failed: {}", e),
+                            checked_at: chrono::Utc::now().timestamp(),
+                            ..Default::default()
+                        },
+                    };
+                    if let Ok(mut guard) = pending.lock() {
+                        *guard = Some(final_state);
+                    }
+                    in_prog.store(false, std::sync::atomic::Ordering::SeqCst);
+                });
+            } else {
+                self.update_in_progress
+                    .store(false, std::sync::atomic::Ordering::SeqCst);
+                self.update_checking = false;
+                self.update_changed();
+            }
+        }
+    ),
+
+    install_available_update: qt_method!(
+        fn install_available_update(&mut self) {
+            if self
+                .update_in_progress
+                .swap(true, std::sync::atomic::Ordering::SeqCst)
+            {
+                return;
+            }
+            self.update_installing = true;
+            self.update_status_message =
+                QString::from("Downloading and verifying SHA-256 checksum...");
+            self.update_changed();
+
+            let pending = self.pending_update_result.clone();
+            let in_prog = self.update_in_progress.clone();
+            let cfg = self.app_config.clone();
+            if let Some(rt) = &self.runtime {
+                rt.spawn(async move {
+                    let res = tokio::task::spawn_blocking(move || {
+                        utils::updater::perform_configured_update_cycle(&cfg, true, Some(true))
+                    })
+                    .await;
+                    let final_state = match res {
+                        Ok(Ok(st)) => st,
+                        Ok(Err(e)) => utils::updater::UpdateCheckResult {
+                            current_version: env!("CARGO_PKG_VERSION").to_string(),
+                            status_message: format!("Update install failed: {}", e),
+                            checked_at: chrono::Utc::now().timestamp(),
+                            ..Default::default()
+                        },
+                        Err(e) => utils::updater::UpdateCheckResult {
+                            current_version: env!("CARGO_PKG_VERSION").to_string(),
+                            status_message: format!("Update install panicked: {}", e),
+                            checked_at: chrono::Utc::now().timestamp(),
+                            ..Default::default()
+                        },
+                    };
+                    if let Ok(mut guard) = pending.lock() {
+                        *guard = Some(final_state);
+                    }
+                    in_prog.store(false, std::sync::atomic::Ordering::SeqCst);
+                });
+            } else {
+                self.update_in_progress
+                    .store(false, std::sync::atomic::Ordering::SeqCst);
+                self.update_installing = false;
+                self.update_changed();
+            }
+        }
+    ),
+
+    skip_update_version: qt_method!(
+        fn skip_update_version(&mut self, version: QString) {
+            let v = version.to_string();
+            self.app_config.update.skipped_version = v.clone();
+            self.update_available = false;
+            self.update_status_message = QString::from(format!("Skipped v{}", v));
+            self.persist_config();
+            self.update_changed();
+        }
+    ),
+
+    poll_update_state: qt_method!(
+        fn poll_update_state(&mut self) {
+            let mut popped = None;
+            if let Ok(mut guard) = self.pending_update_result.lock() {
+                popped = guard.take();
+            }
+            if let Some(st) = popped {
+                self.apply_update_result(st);
+            } else if !self
+                .update_in_progress
+                .load(std::sync::atomic::Ordering::SeqCst)
+                && (self.update_checking || self.update_installing)
+            {
+                self.update_checking = false;
+                self.update_installing = false;
+                let st = utils::updater::load_update_state();
+                self.apply_update_result(st);
+            }
+        }
+    ),
+
+    restart_application: qt_method!(
+        fn restart_application(&self) {
+            if let Ok(exe) = std::env::current_exe() {
+                let _ = Command::new(exe)
+                    .arg(&self.current_path.to_string())
+                    .spawn();
+                std::process::exit(0);
+            }
         }
     ),
 
@@ -2619,13 +2977,46 @@ struct AppBridge {
     apps_model: Option<Rc<RefCell<SimpleListModel<AppListItem>>>>,
     search_model: Option<Rc<RefCell<SimpleListModel<SearchListItem>>>>,
     all_entries: Vec<FileListItem>,
+    secondary_entries: Vec<FileListItem>,
     history: Vec<String>,
     history_index: usize,
     clipboard_paths: Vec<PathBuf>,
     metadata_store: utils::metadata::MetadataStore,
+    pending_update_result: Arc<std::sync::Mutex<Option<utils::updater::UpdateCheckResult>>>,
+    update_in_progress: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AppBridge {
+    fn apply_update_result(&mut self, st: utils::updater::UpdateCheckResult) {
+        self.update_checking = false;
+        self.update_installing = false;
+        let skipped = !self.app_config.update.skipped_version.is_empty()
+            && st.latest_version == self.app_config.update.skipped_version;
+        self.update_available = st.update_available && !skipped && !st.restart_required;
+        self.update_latest_version = st.latest_version.into();
+        self.update_release_url = st.release_url.into();
+        self.update_release_notes = st.release_notes.into();
+        self.update_status_message = st.status_message.into();
+        self.update_restart_required = st.restart_required;
+        self.update_changed();
+    }
+
+    fn visible_pane_entries(&self, is_secondary: bool) -> Vec<FileListItem> {
+        if is_secondary {
+            return self.secondary_entries.clone();
+        }
+        let needle = self.filter_text.to_string().trim().to_lowercase();
+        if needle.is_empty() {
+            self.all_entries.clone()
+        } else {
+            self.all_entries
+                .iter()
+                .filter(|i| i.name.to_string().to_lowercase().contains(&needle))
+                .cloned()
+                .collect()
+        }
+    }
+
     fn set_status(&mut self, msg: &str) {
         self.status_message = QString::from(msg);
         self.status_message_changed();
@@ -2862,6 +3253,7 @@ impl AppBridge {
             return;
         }
         if let Ok(items) = self.build_file_items(&resolved) {
+            self.secondary_entries = items.clone();
             if let Some(model) = &self.secondary_file_model {
                 model.borrow_mut().reset_data(items);
             }
@@ -3141,9 +3533,24 @@ fn main() -> Result<()> {
     let filter = if args.debug { "debug" } else { "info" };
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
-    info!("Starting KaaL File Explorer v{}", env!("CARGO_PKG_VERSION"));
-
     let runtime = Arc::new(Runtime::new()?);
+
+    if args.check_updates {
+        let cfg = runtime.block_on(AppConfig::load(args.config.as_deref()))?;
+        let res = utils::updater::perform_configured_update_cycle(
+            &cfg,
+            true,
+            if args.apply_update { Some(true) } else { None },
+        )?;
+        println!("{}", serde_json::to_string_pretty(&res)?);
+        return Ok(());
+    }
+
+    if args.update_daemon {
+        return runtime.block_on(utils::updater::run_update_daemon(args.config.clone()));
+    }
+
+    info!("Starting KaaL File Explorer v{}", env!("CARGO_PKG_VERSION"));
 
     let config_file_path = AppConfig::config_file_path(args.config.as_deref());
     let config = runtime.block_on(AppConfig::load(args.config.as_deref()))?;
@@ -3228,6 +3635,55 @@ fn main() -> Result<()> {
         SortOrder::Ascending => "ascending",
     };
 
+    let pending_update_result = Arc::new(std::sync::Mutex::new(None));
+    let update_in_progress = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let saved_update = utils::updater::load_update_state();
+    let initial_keybindings_json = serde_json::to_string(&config.resolved_key_bindings())
+        .unwrap_or_else(|_| "{}".to_string());
+
+    if config.update.auto_check_updates || config.update.update_daemon_enabled {
+        let cfg_bg = config.clone();
+        let cfg_path_arg = args.config.clone();
+        let pending_bg = pending_update_result.clone();
+        let in_prog_bg = update_in_progress.clone();
+        runtime.spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+            loop {
+                let live_cfg = AppConfig::load(cfg_path_arg.as_deref())
+                    .await
+                    .unwrap_or_else(|_| cfg_bg.clone());
+                let interval_secs =
+                    (live_cfg.update.update_check_interval_hours.max(1) as i64) * 3600;
+                let state = utils::updater::load_update_state();
+                let now = chrono::Utc::now().timestamp();
+                let should_run = live_cfg.update.auto_check_updates
+                    && (state.checked_at == 0 || now.saturating_sub(state.checked_at) >= interval_secs);
+                if should_run
+                    && !in_prog_bg.swap(true, std::sync::atomic::Ordering::SeqCst)
+                {
+                    let cfg_run = live_cfg.clone();
+                    let res = tokio::task::spawn_blocking(move || {
+                        utils::updater::perform_configured_update_cycle(&cfg_run, false, None)
+                    })
+                    .await;
+                    if let Ok(Ok(st)) = res {
+                        if let Ok(mut g) = pending_bg.lock() {
+                            *g = Some(st);
+                        }
+                    }
+                    in_prog_bg.store(false, std::sync::atomic::Ordering::SeqCst);
+                }
+                if !live_cfg.update.update_daemon_enabled {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_secs(
+                    (interval_secs as u64).clamp(300, 3600),
+                ))
+                .await;
+            }
+        });
+    }
+
     let bridge = RefCell::new(AppBridge {
         home_path: home_pb.to_string_lossy().to_string().into(),
         desktop_path: dir_or_home(
@@ -3303,6 +3759,19 @@ fn main() -> Result<()> {
         github_signed_in: gh_quick.signed_in,
         github_user: gh_quick.username.into(),
         github_auth_source: gh_quick.auth_source.into(),
+        keybindings_json: initial_keybindings_json.into(),
+        auto_check_updates: config.update.auto_check_updates,
+        auto_update_enabled: config.update.auto_update_enabled,
+        update_daemon_enabled: config.update.update_daemon_enabled,
+        update_check_interval_hours: config.update.update_check_interval_hours as i32,
+        update_available: saved_update.update_available
+            && !saved_update.restart_required
+            && saved_update.latest_version != config.update.skipped_version,
+        update_latest_version: saved_update.latest_version.into(),
+        update_release_url: saved_update.release_url.into(),
+        update_release_notes: saved_update.release_notes.into(),
+        update_status_message: saved_update.status_message.into(),
+        update_restart_required: saved_update.restart_required,
         studio_open_request_path: initial_studio_file.into(),
         startup_panel: args.panel.clone().unwrap_or_default().into(),
         runtime: Some(runtime.clone()),
@@ -3310,6 +3779,8 @@ fn main() -> Result<()> {
         app_config: config,
         config_file_path,
         metadata_store: utils::metadata::MetadataStore::load(),
+        pending_update_result,
+        update_in_progress,
         icon_resolver: Some(icon_resolver),
         file_model: Some(file_model.clone()),
         secondary_file_model: Some(secondary_file_model.clone()),

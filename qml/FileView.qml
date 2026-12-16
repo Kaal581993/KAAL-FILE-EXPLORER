@@ -15,9 +15,15 @@ Rectangle {
     property bool showType: true
     property bool showRating: true
     property var modelRef: fileModel
+    property bool isSecondaryPane: false
     property var theme
     property var selectedPaths: []
     property int lastClickedIndex: -1
+    property int focusedIndex: -1
+    property string typeAheadBuffer: ""
+
+    focus: true
+    activeFocusOnTab: true
 
     property string focusedPath: ""
     property string focusedName: ""
@@ -35,6 +41,17 @@ Rectangle {
     signal itemActivated(string path, bool isDir)
     signal selectionUpdated(var paths)
     signal contextMenuRequested(real x, real y, string path, string name, bool isDir)
+    signal paneFocused()
+
+    onActiveFocusChanged: {
+        if (activeFocus) paneFocused()
+    }
+
+    Timer {
+        id: typeAheadTimer
+        interval: 900
+        onTriggered: root.typeAheadBuffer = ""
+    }
 
     function isPathSelected(path) {
         return selectedPaths.indexOf(path) !== -1
@@ -67,11 +84,9 @@ Rectangle {
     }
 
     function allVisiblePathsList() {
-        if (modelRef === fileModel) {
-            try {
-                return JSON.parse(appBridge.get_filtered_paths_json())
-            } catch (e) {}
-        }
+        try {
+            return JSON.parse(appBridge.get_pane_paths_json(root.isSecondaryPane))
+        } catch (e) {}
         var out = []
         for (var i = 0; i < gridView.count; i++) {
             var it = gridView.itemAtIndex(i)
@@ -80,7 +95,118 @@ Rectangle {
         return out
     }
 
+    function itemCount() {
+        return root.viewMode === 0 ? gridView.count : listView.count
+    }
+
+    function gridColumns() {
+        if (root.viewMode !== 0) return 1
+        return Math.max(1, Math.floor(gridView.width / Math.max(1, gridView.cellWidth)))
+    }
+
+    function rowsPerPage() {
+        if (root.viewMode === 0) {
+            return Math.max(1, Math.floor(gridView.height / Math.max(1, gridView.cellHeight)))
+        }
+        var rowH = root.viewMode === 1 ? 44 : 32
+        return Math.max(1, Math.floor(listView.height / rowH))
+    }
+
+    function ensureVisibleIndex(idx) {
+        if (idx < 0) return
+        if (root.viewMode === 0) {
+            gridView.positionViewAtIndex(idx, GridView.Contain)
+        } else {
+            listView.positionViewAtIndex(idx, ListView.Contain)
+        }
+    }
+
+    function fetchItemAt(idx) {
+        try {
+            var obj = JSON.parse(appBridge.get_pane_item_at_json(root.isSecondaryPane, idx))
+            if (obj && obj.path) return obj
+        } catch (e) {}
+        return null
+    }
+
+    function moveCursorTo(nextIdx, modifiers) {
+        var count = itemCount()
+        if (count <= 0) return
+        var target = Math.max(0, Math.min(count - 1, nextIdx))
+        var itemData = fetchItemAt(target)
+        if (!itemData) return
+
+        var shift = (modifiers & Qt.ShiftModifier) !== 0
+        var ctrl = (modifiers & Qt.ControlModifier) !== 0
+
+        if (shift) {
+            var anchor = lastClickedIndex >= 0 ? lastClickedIndex : (focusedIndex >= 0 ? focusedIndex : 0)
+            if (lastClickedIndex < 0) lastClickedIndex = anchor
+            var all = allVisiblePathsList()
+            var next = []
+            if (all.length > 0 && anchor < all.length && target < all.length) {
+                var start = Math.min(anchor, target)
+                var end = Math.max(anchor, target)
+                for (var i = start; i <= end; i++) {
+                    next.push(all[i])
+                }
+            } else {
+                next = [itemData.path]
+            }
+            selectedPaths = next
+            selectionUpdated(selectedPaths)
+        } else if (!ctrl) {
+            lastClickedIndex = target
+            selectedPaths = [itemData.path]
+            selectionUpdated(selectedPaths)
+        }
+
+        focusedIndex = target
+        updateFocused(itemData)
+        ensureVisibleIndex(target)
+    }
+
+    function toggleFocusedSelection() {
+        var idx = focusedIndex >= 0 ? focusedIndex : 0
+        var itemData = fetchItemAt(idx)
+        if (!itemData) return
+        focusedIndex = idx
+        toggleCheckbox(itemData, idx)
+        ensureVisibleIndex(idx)
+    }
+
+    function activateFocusedOrSelected() {
+        if (focusedPath.length > 0) {
+            itemActivated(focusedPath, focusedIsDir)
+            return
+        }
+        if (selectedPaths.length > 0) {
+            var idx = allVisiblePathsList().indexOf(selectedPaths[0])
+            if (idx >= 0) {
+                var it = fetchItemAt(idx)
+                if (it) {
+                    itemActivated(it.path, !!it.isDir)
+                    return
+                }
+            }
+            itemActivated(selectedPaths[0], false)
+        }
+    }
+
+    function openContextMenuAtFocused() {
+        if (focusedPath.length === 0 && itemCount() > 0) {
+            moveCursorTo(0, Qt.NoModifier)
+        }
+        if (focusedPath.length === 0) return
+        var view = root.viewMode === 0 ? gridView : listView
+        var item = view.itemAtIndex(focusedIndex)
+        var pos = item ? item.mapToItem(null, item.width * 0.5, item.height * 0.5) : root.mapToItem(null, root.width * 0.3, root.height * 0.3)
+        contextMenuRequested(pos.x, pos.y, focusedPath, focusedName, focusedIsDir)
+    }
+
     function handleSelect(itemData, idx, modifiers) {
+        root.forceActiveFocus()
+        focusedIndex = idx
         var next = []
         if ((modifiers & Qt.ShiftModifier) && lastClickedIndex >= 0) {
             var all = allVisiblePathsList()
@@ -127,8 +253,121 @@ Rectangle {
     function clearSelection() {
         selectedPaths = []
         focusedPath = ""
+        focusedName = ""
+        focusedIsDir = false
+        focusedIndex = -1
         lastClickedIndex = -1
         selectionUpdated([])
+    }
+
+    Keys.onPressed: function(event) {
+        var count = itemCount()
+        var mods = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)
+        var hasAlt = (event.modifiers & Qt.AltModifier) !== 0
+        var hasCtrl = (event.modifiers & Qt.ControlModifier) !== 0
+        var hasMeta = (event.modifiers & Qt.MetaModifier) !== 0
+
+        if (event.key === Qt.Key_Left && !hasAlt) {
+            if (count > 0) {
+                var base = focusedIndex >= 0 ? focusedIndex : 0
+                moveCursorTo(focusedIndex < 0 ? 0 : base - 1, mods)
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Right && !hasAlt) {
+            if (count > 0) {
+                var baseR = focusedIndex >= 0 ? focusedIndex : -1
+                moveCursorTo(baseR + 1, mods)
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Up && !hasAlt) {
+            if (count > 0) {
+                var stepUp = gridColumns()
+                var baseU = focusedIndex >= 0 ? focusedIndex : 0
+                moveCursorTo(focusedIndex < 0 ? 0 : baseU - stepUp, mods)
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Down && !hasAlt) {
+            if (count > 0) {
+                var stepDn = gridColumns()
+                var baseD = focusedIndex >= 0 ? focusedIndex : -stepDn
+                moveCursorTo(focusedIndex < 0 ? 0 : baseD + stepDn, mods)
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Home && !hasAlt) {
+            if (count > 0) moveCursorTo(0, mods)
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_End && !hasAlt) {
+            if (count > 0) moveCursorTo(count - 1, mods)
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_PageUp && !hasAlt) {
+            if (count > 0) {
+                var jumpU = gridColumns() * rowsPerPage()
+                var curU = focusedIndex >= 0 ? focusedIndex : 0
+                moveCursorTo(curU - jumpU, mods)
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_PageDown && !hasAlt) {
+            if (count > 0) {
+                var jumpD = gridColumns() * rowsPerPage()
+                var curD = focusedIndex >= 0 ? focusedIndex : 0
+                moveCursorTo(curD + jumpD, mods)
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Space && !hasAlt) {
+            if (count > 0) toggleFocusedSelection()
+            event.accepted = true
+            return
+        }
+        if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !hasAlt) {
+            activateFocusedOrSelected()
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            openContextMenuAtFocused()
+            event.accepted = true
+            return
+        }
+        if (!hasCtrl && !hasAlt && !hasMeta && event.text && event.text.length === 1) {
+            var code = event.text.charCodeAt(0)
+            if (code >= 32 && code !== 127) {
+                typeAheadBuffer += event.text
+                typeAheadTimer.restart()
+                var startIdx = typeAheadBuffer.length === 1 && focusedIndex >= 0 ? focusedIndex + 1 : Math.max(0, focusedIndex)
+                var hit = appBridge.find_pane_index_by_prefix(root.isSecondaryPane, typeAheadBuffer, startIdx)
+                if (hit >= 0) {
+                    moveCursorTo(hit, Qt.NoModifier)
+                }
+                event.accepted = true
+                return
+            }
+        }
+    }
+
+    // Click empty background to focus view and clear selection
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        onClicked: {
+            root.forceActiveFocus()
+            root.clearSelection()
+        }
     }
 
     readonly property int extraMetaHeight: {
@@ -204,6 +443,7 @@ Rectangle {
             itemPermissions: model.permissions
             itemMimeType: model.mimeType
             selected: root.isPathSelected(model.path)
+            focused: root.activeFocus && root.focusedIndex === index
 
             onItemClicked: function(mods) {
                 root.handleSelect(model, index, mods)
@@ -263,6 +503,7 @@ Rectangle {
             itemPermissions: model.permissions
             itemMimeType: model.mimeType
             selected: root.isPathSelected(model.path)
+            focused: root.activeFocus && root.focusedIndex === index
 
             onItemClicked: function(mods) {
                 root.handleSelect(model, index, mods)

@@ -238,4 +238,134 @@ mod tests {
             "eC1hY2Nlc3MtdG9rZW46YWJj"
         );
     }
+
+    #[test]
+    fn test_keybindings_defaults_and_config_roundtrip() {
+        let defs = core::default_key_bindings();
+        assert_eq!(defs.get("go_back").map(String::as_str), Some("Backspace"));
+        assert_eq!(defs.get("rename_item").map(String::as_str), Some("F2"));
+        assert_eq!(defs.get("delete_trash").map(String::as_str), Some("Delete"));
+        assert_eq!(defs.get("delete_permanent").map(String::as_str), Some("Shift+Delete"));
+        assert_eq!(defs.get("select_all").map(String::as_str), Some("Ctrl+A"));
+        assert_eq!(defs.get("switch_pane").map(String::as_str), Some("F6"));
+
+        let mut cfg = core::AppConfig::default();
+        cfg.keybindings.insert("go_back".to_string(), "Alt+Left".to_string());
+        cfg.keybindings.remove("rename_item");
+
+        let toml_str = toml::to_string_pretty(&cfg).unwrap();
+        let loaded: core::AppConfig = toml::from_str(&toml_str).unwrap();
+        let resolved = loaded.resolved_key_bindings();
+        assert_eq!(resolved.get("go_back").map(String::as_str), Some("Alt+Left"));
+        assert_eq!(resolved.get("rename_item").map(String::as_str), Some("F2"));
+    }
+
+    #[test]
+    fn test_updater_semver_and_stable_release_parsing() {
+        assert_eq!(utils::updater::parse_stable_semver("v2.3.0"), Some((2, 3, 0)));
+        assert_eq!(utils::updater::parse_stable_semver("2.2.1"), Some((2, 2, 1)));
+        assert_eq!(utils::updater::parse_stable_semver("v2.4.0-rc1"), None);
+        assert_eq!(utils::updater::parse_stable_semver("v2.4.0-beta.1"), None);
+
+        assert!(utils::updater::is_newer_stable_version("2.2.1", "v2.3.0"));
+        assert!(utils::updater::is_newer_stable_version("2.2.1", "3.0.0"));
+        assert!(!utils::updater::is_newer_stable_version("2.3.0", "v2.3.0"));
+        assert!(!utils::updater::is_newer_stable_version("2.3.0", "v2.2.1"));
+        assert!(!utils::updater::is_newer_stable_version("2.3.0", "v2.4.0-alpha"));
+
+        let stable_json = r#"{
+            "tag_name": "v2.4.0",
+            "name": "v2.4.0",
+            "body": "Release notes",
+            "html_url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.4.0",
+            "published_at": "2026-12-16T00:00:00Z",
+            "draft": false,
+            "prerelease": false,
+            "assets": [
+                { "name": "kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz", "browser_download_url": "https://example.com/linux.tar.gz", "size": 100 },
+                { "name": "kaaal-file-explorer-2.4.0-windows-x86_64.zip", "browser_download_url": "https://example.com/win.zip", "size": 100 },
+                { "name": "SHA256SUMS.txt", "browser_download_url": "https://example.com/SHA256SUMS.txt", "size": 50 }
+            ]
+        }"#;
+        let parsed = utils::updater::parse_latest_release_json(stable_json, "2.3.0", "linux", "x86_64").unwrap();
+        assert!(parsed.update_available);
+        assert_eq!(parsed.latest_version, "2.4.0");
+        assert_eq!(parsed.asset_name, "kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz");
+        assert_eq!(parsed.checksums_url, "https://example.com/SHA256SUMS.txt");
+
+        let pre_json = r#"{
+            "tag_name": "v2.5.0-rc1",
+            "draft": false,
+            "prerelease": true,
+            "assets": []
+        }"#;
+        let pre_parsed = utils::updater::parse_latest_release_json(pre_json, "2.3.0", "linux", "x86_64").unwrap();
+        assert!(!pre_parsed.update_available);
+    }
+
+    #[test]
+    fn test_updater_sha256_and_tarball_install() {
+        let base = unique_temp_dir("kaal_updater_test");
+        let stage = base.join("kaaal-file-explorer-2.3.0-linux-x86_64");
+        std::fs::create_dir_all(stage.join("bin")).unwrap();
+        std::fs::create_dir_all(stage.join("share/kaaal-file-explorer/qml")).unwrap();
+        std::fs::create_dir_all(stage.join("share/applications")).unwrap();
+        std::fs::write(stage.join("bin/kaaal-file-explorer-bin"), b"ELF_DUMMY").unwrap();
+        std::fs::write(stage.join("bin/kaaal-file-explorer"), b"#!/bin/sh\necho ok\n").unwrap();
+        std::fs::write(stage.join("share/kaaal-file-explorer/qml/main.qml"), b"import QtQuick\n").unwrap();
+        std::fs::write(stage.join("share/applications/kaaal-file-explorer.desktop"), b"[Desktop Entry]\nExec=kaaal-file-explorer %U\n").unwrap();
+
+        let archive = base.join("kaaal-file-explorer-2.3.0-linux-x86_64.tar.gz");
+        let status = std::process::Command::new("tar")
+            .args(["-czf"])
+            .arg(&archive)
+            .arg("-C")
+            .arg(&base)
+            .arg("kaaal-file-explorer-2.3.0-linux-x86_64")
+            .status()
+            .unwrap();
+        assert!(status.success());
+
+        let digest = utils::updater::compute_file_sha256(&archive).unwrap();
+        let sums = format!("{}  kaaal-file-explorer-2.3.0-linux-x86_64.tar.gz\n", digest);
+        utils::updater::verify_sha256_against_sums_file(
+            &archive,
+            "kaaal-file-explorer-2.3.0-linux-x86_64.tar.gz",
+            &sums,
+        )
+        .unwrap();
+
+        let bad_sums = "0000000000000000000000000000000000000000000000000000000000000000  kaaal-file-explorer-2.3.0-linux-x86_64.tar.gz\n";
+        assert!(utils::updater::verify_sha256_against_sums_file(
+            &archive,
+            "kaaal-file-explorer-2.3.0-linux-x86_64.tar.gz",
+            bad_sums,
+        )
+        .is_err());
+
+        let prefix = base.join("prefix");
+        utils::updater::install_tarball_to_prefix(&archive, &prefix).unwrap();
+        assert!(prefix.join("bin/kaaal-file-explorer-bin").is_file());
+        assert!(prefix.join("bin/kaaal-file-explorer").is_file());
+        assert!(prefix.join("share/kaaal-file-explorer/qml/main.qml").is_file());
+        let desktop = std::fs::read_to_string(prefix.join("share/applications/kaaal-file-explorer.desktop")).unwrap();
+        assert!(desktop.contains(&format!("Exec={}/bin/kaaal-file-explorer %U", prefix.display())));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_sd_health_monitor_no_proc_fd_leak() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let before = std::fs::read_dir("/proc/self/fd").unwrap().count();
+        let mut mon = rt.block_on(fs::SdHealthMonitor::new()).unwrap();
+        let _ = rt.block_on(mon.scan_devices()).unwrap();
+        let after = std::fs::read_dir("/proc/self/fd").unwrap().count();
+        assert!(
+            after <= before + 8,
+            "SdHealthMonitor leaked FDs: before={}, after={}",
+            before,
+            after
+        );
+    }
 }

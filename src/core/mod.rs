@@ -3,6 +3,7 @@
 use anyhow::Result;
 use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -134,6 +135,84 @@ fn default_folder_color() -> String {
     "#0e8a7d".to_string()
 }
 
+pub fn default_key_bindings() -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    // Navigation
+    map.insert("go_back".to_string(), "Backspace".to_string());
+    map.insert("go_forward".to_string(), "Alt+Right".to_string());
+    map.insert("go_up".to_string(), "Alt+Up".to_string());
+    map.insert("go_home".to_string(), "Alt+Home".to_string());
+    map.insert("focus_location".to_string(), "Ctrl+L".to_string());
+    map.insert("refresh".to_string(), "F5".to_string());
+    // Selection & File Operations
+    map.insert("open_selected".to_string(), "Return".to_string());
+    map.insert("rename_item".to_string(), "F2".to_string());
+    map.insert("delete_trash".to_string(), "Delete".to_string());
+    map.insert("delete_permanent".to_string(), "Shift+Delete".to_string());
+    map.insert("duplicate_item".to_string(), "Ctrl+D".to_string());
+    map.insert("new_folder".to_string(), "Ctrl+Shift+N".to_string());
+    map.insert("new_file".to_string(), "Ctrl+Alt+N".to_string());
+    map.insert("select_all".to_string(), "Ctrl+A".to_string());
+    map.insert("invert_selection".to_string(), "Ctrl+I".to_string());
+    map.insert("clear_selection".to_string(), "Escape".to_string());
+    map.insert("cut".to_string(), "Ctrl+X".to_string());
+    map.insert("copy".to_string(), "Ctrl+C".to_string());
+    map.insert("paste".to_string(), "Ctrl+V".to_string());
+    map.insert("compress_zip".to_string(), "Ctrl+Shift+Z".to_string());
+    // Search, View & Tabs
+    map.insert("filter_folder".to_string(), "Ctrl+F".to_string());
+    map.insert("recursive_search".to_string(), "Ctrl+Shift+F".to_string());
+    map.insert("toggle_hidden".to_string(), "Ctrl+H".to_string());
+    map.insert("new_tab".to_string(), "Ctrl+T".to_string());
+    map.insert("close_tab".to_string(), "Ctrl+W".to_string());
+    map.insert("next_tab".to_string(), "Ctrl+Tab".to_string());
+    map.insert("prev_tab".to_string(), "Ctrl+Shift+Tab".to_string());
+    map.insert("view_grid".to_string(), "Ctrl+1".to_string());
+    map.insert("view_list".to_string(), "Ctrl+2".to_string());
+    map.insert("view_compact".to_string(), "Ctrl+3".to_string());
+    // Panels & Tools
+    map.insert("toggle_split_view".to_string(), "F3".to_string());
+    map.insert("switch_pane".to_string(), "F6".to_string());
+    map.insert("toggle_inspector".to_string(), "F11".to_string());
+    map.insert("toggle_sidebar".to_string(), "Ctrl+B".to_string());
+    map.insert("toggle_terminal".to_string(), "Shift+F4".to_string());
+    map.insert("open_external_terminal".to_string(), "F4".to_string());
+    map.insert("toggle_sharing".to_string(), "Ctrl+Shift+P".to_string());
+    map.insert("open_preferences".to_string(), "Ctrl+,".to_string());
+    map.insert("open_studio".to_string(), "F12".to_string());
+    map
+}
+
+fn default_update_interval_hours() -> u32 {
+    6
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateConfig {
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
+    #[serde(default = "default_false")]
+    pub auto_update_enabled: bool,
+    #[serde(default = "default_true")]
+    pub update_daemon_enabled: bool,
+    #[serde(default = "default_update_interval_hours")]
+    pub update_check_interval_hours: u32,
+    #[serde(default)]
+    pub skipped_version: String,
+}
+
+impl Default for UpdateConfig {
+    fn default() -> Self {
+        Self {
+            auto_check_updates: true,
+            auto_update_enabled: false,
+            update_daemon_enabled: true,
+            update_check_interval_hours: default_update_interval_hours(),
+            skipped_version: String::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub general: GeneralConfig,
@@ -142,6 +221,10 @@ pub struct AppConfig {
     pub performance: PerformanceConfig,
     #[serde(default)]
     pub tools: ToolsConfig,
+    #[serde(default = "default_key_bindings")]
+    pub keybindings: BTreeMap<String, String>,
+    #[serde(default)]
+    pub update: UpdateConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -355,7 +438,20 @@ impl Default for AppConfig {
                 prefetch_enabled: true,
             },
             tools: ToolsConfig::default(),
+            keybindings: default_key_bindings(),
+            update: UpdateConfig::default(),
         }
+    }
+}
+
+impl AppConfig {
+    /// Returns all key bindings with any missing newly-introduced actions filled from defaults.
+    pub fn resolved_key_bindings(&self) -> BTreeMap<String, String> {
+        let mut merged = default_key_bindings();
+        for (k, v) in &self.keybindings {
+            merged.insert(k.clone(), v.clone());
+        }
+        merged
     }
 }
 
