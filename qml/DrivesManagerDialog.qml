@@ -257,6 +257,8 @@ Dialog {
                     text: qsTr("Auto Drive Detection & NTFS Recovery Log (scripts/drive-health-recover.sh)")
                     font.pixelSize: 11
                     font.bold: true
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                     color: theme ? theme.textSecondaryColor : "#9aa3b2"
                 }
 
@@ -278,11 +280,19 @@ Dialog {
         RowLayout {
             Layout.fillWidth: true
             CheckBox {
+                Layout.fillWidth: true
                 text: qsTr("Auto-detect & show unmounted HDD/USB/SD partitions in Sidebar")
                 checked: appBridge.auto_mount_removable
                 onToggled: appBridge.set_preferences_json(JSON.stringify({ auto_mount_removable: checked }))
+                contentItem: Text {
+                    text: parent.text
+                    font: parent.font
+                    color: theme ? theme.textPrimaryColor : "#eff1f5"
+                    wrapMode: Text.WordWrap
+                    verticalAlignment: Text.AlignVCenter
+                    leftPadding: parent.indicator.width + parent.spacing
+                }
             }
-            Item { Layout.fillWidth: true }
             Button {
                 text: qsTr("Close")
                 onClicked: dlg.close()

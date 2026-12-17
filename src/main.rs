@@ -427,6 +427,10 @@ struct AppBridge {
     update_restart_required: qt_property!(bool; NOTIFY update_changed),
     update_checking: qt_property!(bool; NOTIFY update_changed),
     update_installing: qt_property!(bool; NOTIFY update_changed),
+    obs_active: qt_property!(bool; NOTIFY obs_changed),
+    obs_status_text: qt_property!(QString; NOTIFY obs_changed),
+    obs_last_output: qt_property!(QString; NOTIFY obs_changed),
+    obs_elapsed_secs: qt_property!(i32; NOTIFY obs_changed),
 
     // Tool summary counters
     cache_total_text: qt_property!(QString; NOTIFY tools_changed),
@@ -463,6 +467,7 @@ struct AppBridge {
     github_changed: qt_signal!(),
     keybindings_changed: qt_signal!(),
     update_changed: qt_signal!(),
+    obs_changed: qt_signal!(),
 
     navigate_to: qt_method!(
         fn navigate_to(&mut self, path: QString) {
@@ -1811,6 +1816,183 @@ struct AppBridge {
         }
     ),
 
+    temp_preview_path: qt_method!(
+        fn temp_preview_path(&self, ext: QString) -> QString {
+            let clean_ext = ext.to_string().trim_start_matches('.').to_string();
+            let suffix = if clean_ext.is_empty() { "wav".to_string() } else { clean_ext };
+            std::env::temp_dir()
+                .join(format!("kaal_studio_preview.{}", suffix))
+                .to_string_lossy()
+                .to_string()
+                .into()
+        }
+    ),
+
+    analyze_audio: qt_method!(
+        fn analyze_audio(&self, path: QString) -> QString {
+            let info = studio::analyze_audio_file(Path::new(&path.to_string()));
+            serde_json::to_string(&info).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    save_audio_edit: qt_method!(
+        fn save_audio_edit(&mut self, req_json: QString) -> QString {
+            let Ok(req) = serde_json::from_str::<studio::AudioEditRequest>(&req_json.to_string())
+            else {
+                return QString::from("Invalid audio edit request");
+            };
+            match studio::process_audio_edit(&req) {
+                Ok(msg) => {
+                    if !req.preview_only {
+                        let cur = self.current_path.to_string();
+                        self.load_directory(&cur);
+                    }
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Audio export error: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    save_video_edit_v2: qt_method!(
+        fn save_video_edit_v2(&mut self, req_json: QString) -> QString {
+            let Ok(req) =
+                serde_json::from_str::<studio::VideoEditRequestV2>(&req_json.to_string())
+            else {
+                return QString::from("Invalid video edit v2 request");
+            };
+            match studio::process_video_edit_v2(&req) {
+                Ok(msg) => {
+                    if !req.preview_only {
+                        let cur = self.current_path.to_string();
+                        self.load_directory(&cur);
+                    }
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Video export error: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    obs_list_devices_json: qt_method!(
+        fn obs_list_devices_json(&self) -> QString {
+            let devs = studio::obs::enumerate_obs_devices();
+            serde_json::to_string(&devs).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    obs_load_scenes_json: qt_method!(
+        fn obs_load_scenes_json(&self) -> QString {
+            let scenes = studio::obs::load_obs_scenes();
+            serde_json::to_string(&scenes).unwrap_or_else(|_| "[]".to_string()).into()
+        }
+    ),
+
+    obs_save_scenes_json: qt_method!(
+        fn obs_save_scenes_json(&mut self, json: QString) -> bool {
+            let Ok(scenes) = serde_json::from_str::<Vec<studio::obs::ObsScene>>(&json.to_string())
+            else {
+                return false;
+            };
+            studio::obs::save_obs_scenes(&scenes).is_ok()
+        }
+    ),
+
+    obs_start_capture: qt_method!(
+        fn obs_start_capture(&mut self, req_json: QString) -> QString {
+            let Ok(req) =
+                serde_json::from_str::<studio::obs::ObsCaptureRequest>(&req_json.to_string())
+            else {
+                return QString::from("Invalid OBS capture request");
+            };
+            let res = {
+                let Ok(mut guard) = self.obs_session.lock() else {
+                    return QString::from("OBS session lock error");
+                };
+                guard.start(&req)
+            };
+            match res {
+                Ok(st) => {
+                    self.sync_obs_status(&st);
+                    st.status_message.into()
+                }
+                Err(e) => {
+                    let msg = format!("OBS start error: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    obs_stop_capture: qt_method!(
+        fn obs_stop_capture(&mut self) -> QString {
+            let res = {
+                let Ok(mut guard) = self.obs_session.lock() else {
+                    return QString::from("OBS session lock error");
+                };
+                guard.stop()
+            };
+            match res {
+                Ok(st) => {
+                    self.sync_obs_status(&st);
+                    let cur = self.current_path.to_string();
+                    self.load_directory(&cur);
+                    st.status_message.into()
+                }
+                Err(e) => {
+                    let msg = format!("OBS stop error: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
+    obs_poll_status: qt_method!(
+        fn obs_poll_status(&mut self) -> QString {
+            let st = {
+                let Ok(mut guard) = self.obs_session.lock() else {
+                    return QString::from("{}");
+                };
+                guard.status()
+            };
+            self.sync_obs_status(&st);
+            serde_json::to_string(&st).unwrap_or_else(|_| "{}".to_string()).into()
+        }
+    ),
+
+    obs_take_screenshot: qt_method!(
+        fn obs_take_screenshot(&mut self, display_input: QString, dest_path: QString) -> QString {
+            match studio::obs::take_obs_screenshot(
+                &display_input.to_string(),
+                Path::new(&dest_path.to_string()),
+            ) {
+                Ok(msg) => {
+                    let cur = self.current_path.to_string();
+                    self.load_directory(&cur);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+                Err(e) => {
+                    let msg = format!("Screenshot error: {}", e);
+                    self.set_status(&msg);
+                    msg.into()
+                }
+            }
+        }
+    ),
+
     // =========================================================================
     // v2.0.0: Drives/NTFS/Script, Ratings, Folder Style, Archives, KDE Themes/Services, Toolbars
     // =========================================================================
@@ -2984,9 +3166,17 @@ struct AppBridge {
     metadata_store: utils::metadata::MetadataStore,
     pending_update_result: Arc<std::sync::Mutex<Option<utils::updater::UpdateCheckResult>>>,
     update_in_progress: Arc<std::sync::atomic::AtomicBool>,
+    obs_session: Arc<std::sync::Mutex<studio::obs::ObsSession>>,
 }
 
 impl AppBridge {
+    fn sync_obs_status(&mut self, st: &studio::obs::ObsRuntimeStatus) {
+        self.obs_active = st.active;
+        self.obs_status_text = st.status_message.clone().into();
+        self.obs_last_output = st.last_output_path.clone().into();
+        self.obs_elapsed_secs = st.elapsed_secs as i32;
+        self.obs_changed();
+    }
     fn apply_update_result(&mut self, st: utils::updater::UpdateCheckResult) {
         self.update_checking = false;
         self.update_installing = false;

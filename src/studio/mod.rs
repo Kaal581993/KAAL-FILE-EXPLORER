@@ -1,4 +1,6 @@
-//! All-in-One Document, Spreadsheet, Presentation, EPUB, PDF, Image & Video Studio Backend
+//! All-in-One Document, Spreadsheet, Presentation, EPUB, PDF, Image, Audio, Video & OBS Studio Backend
+
+pub mod obs;
 
 use anyhow::{Context, Result};
 use image::{DynamicImage, GenericImageView};
@@ -56,6 +58,7 @@ pub fn detect_studio_kind(path: &Path) -> &'static str {
     match ext.as_str() {
         "png" | "jpg" | "jpeg" | "webp" | "bmp" | "gif" | "tiff" | "ico" => "image",
         "mp4" | "mkv" | "webm" | "avi" | "mov" | "m4v" | "flv" | "wmv" => "video",
+        "mp3" | "wav" | "flac" | "ogg" | "opus" | "m4a" | "aac" | "wma" | "aiff" | "alac" => "audio",
         "pdf" => "pdf",
         "xlsx" | "xls" | "ods" | "csv" | "tsv" => "spreadsheet",
         "docx" | "doc" | "odt" | "rtf" => "document",
@@ -99,6 +102,11 @@ pub fn open_in_studio(path: &Path) -> StudioPayload {
         "video" => {
             let sz = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
             payload.meta = probe_video_meta(path, sz);
+            Ok(())
+        }
+        "audio" => {
+            let sz = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+            payload.meta = probe_audio_meta(path, sz);
             Ok(())
         }
         "pdf" => {
@@ -373,6 +381,891 @@ pub fn process_video_edit(
                 .join(" | ")
         )
     }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AudioDspOptions {
+    #[serde(default = "default_nc_mode")]
+    pub noise_cancel_mode: String, // "off" | "afftdn" | "anlmdn" | "hybrid"
+    #[serde(default = "default_nr_db")]
+    pub noise_reduction_db: f32, // 0.0 .. 40.0
+    #[serde(default = "default_nf_db")]
+    pub noise_floor_db: f32, // -80.0 .. -20.0
+    #[serde(default)]
+    pub voice_isolation_hz: u32, // 0, 80, 120
+    #[serde(default)]
+    pub declick: bool,
+    #[serde(default)]
+    pub declip: bool,
+    #[serde(default)]
+    pub noise_gate_enabled: bool,
+    #[serde(default = "default_gate_db")]
+    pub noise_gate_threshold_db: f32,
+    #[serde(default)]
+    pub compressor_enabled: bool,
+    #[serde(default)]
+    pub limiter_enabled: bool,
+    #[serde(default)]
+    pub loudnorm_enabled: bool,
+    #[serde(default = "default_lufs")]
+    pub loudnorm_lufs: f32,
+    #[serde(default)]
+    pub trim_silence: bool,
+    #[serde(default)]
+    pub gain_db: f32,
+    #[serde(default)]
+    pub eq_bass_db: f32,
+    #[serde(default)]
+    pub eq_mid_db: f32,
+    #[serde(default)]
+    pub eq_treble_db: f32,
+    #[serde(default)]
+    pub fade_in_sec: f64,
+    #[serde(default)]
+    pub fade_out_sec: f64,
+}
+
+fn default_nc_mode() -> String {
+    "off".to_string()
+}
+fn default_nr_db() -> f32 {
+    14.0
+}
+fn default_nf_db() -> f32 {
+    -28.0
+}
+fn default_gate_db() -> f32 {
+    -42.0
+}
+fn default_lufs() -> f32 {
+    -14.0
+}
+
+impl Default for AudioDspOptions {
+    fn default() -> Self {
+        Self {
+            noise_cancel_mode: default_nc_mode(),
+            noise_reduction_db: default_nr_db(),
+            noise_floor_db: default_nf_db(),
+            voice_isolation_hz: 0,
+            declick: false,
+            declip: false,
+            noise_gate_enabled: false,
+            noise_gate_threshold_db: default_gate_db(),
+            compressor_enabled: false,
+            limiter_enabled: false,
+            loudnorm_enabled: false,
+            loudnorm_lufs: default_lufs(),
+            trim_silence: false,
+            gain_db: 0.0,
+            eq_bass_db: 0.0,
+            eq_mid_db: 0.0,
+            eq_treble_db: 0.0,
+            fade_in_sec: 0.0,
+            fade_out_sec: 0.0,
+        }
+    }
+}
+
+impl AudioDspOptions {
+    pub fn has_active_processing(&self) -> bool {
+        self.noise_cancel_mode != "off" && !self.noise_cancel_mode.is_empty()
+            || self.voice_isolation_hz > 0
+            || self.declick
+            || self.declip
+            || self.noise_gate_enabled
+            || self.compressor_enabled
+            || self.limiter_enabled
+            || self.loudnorm_enabled
+            || self.trim_silence
+            || self.gain_db.abs() > 0.1
+            || self.eq_bass_db.abs() > 0.1
+            || self.eq_mid_db.abs() > 0.1
+            || self.eq_treble_db.abs() > 0.1
+            || self.fade_in_sec > 0.05
+            || self.fade_out_sec > 0.05
+    }
+}
+
+pub fn push_atempo_filters(filters: &mut Vec<String>, mut speed: f64) {
+    speed = speed.clamp(0.25, 4.0);
+    if (speed - 1.0).abs() <= 0.01 {
+        return;
+    }
+    while speed > 2.0 {
+        filters.push("atempo=2.0".to_string());
+        speed /= 2.0;
+    }
+    while speed < 0.5 {
+        filters.push("atempo=0.5".to_string());
+        speed /= 0.5;
+    }
+    filters.push(format!("atempo={:.3}", speed));
+}
+
+/// Builds an Audacity / broadcast-grade FFmpeg audio filter chain shared across
+/// Audio Studio, Video Studio, and OBS Capture.
+pub fn build_ffmpeg_audio_filter_chain(
+    dsp: &AudioDspOptions,
+    speed: f64,
+    clip_duration_sec: Option<f64>,
+) -> Vec<String> {
+    let mut af = Vec::new();
+
+    if dsp.declip {
+        af.push("adeclip".to_string());
+    }
+    if dsp.declick {
+        af.push("adeclick".to_string());
+    }
+    if dsp.voice_isolation_hz > 0 {
+        af.push(format!("highpass=f={}", dsp.voice_isolation_hz.clamp(40, 300)));
+    }
+
+    let nr = dsp.noise_reduction_db.clamp(0.5, 40.0);
+    let nf = dsp.noise_floor_db.clamp(-80.0, -20.0);
+    match dsp.noise_cancel_mode.as_str() {
+        "afftdn" => {
+            af.push(format!("afftdn=nr={:.1}:nf={:.1}:tn=1", nr, nf));
+        }
+        "anlmdn" => {
+            let s = (0.0005 + (nr / 40.0) * 0.025).clamp(0.0001, 0.05);
+            af.push(format!("anlmdn=s={:.5}:p=0.002:r=0.006", s));
+        }
+        "hybrid" => {
+            af.push(format!("afftdn=nr={:.1}:nf={:.1}:tn=1", nr, nf));
+            let s = (0.0004 + (nr / 40.0) * 0.012).clamp(0.0001, 0.025);
+            af.push(format!("anlmdn=s={:.5}:p=0.002:r=0.006", s));
+        }
+        _ => {}
+    }
+
+    if dsp.noise_gate_enabled {
+        let db = dsp.noise_gate_threshold_db.clamp(-60.0, -10.0);
+        let lin = 10.0_f32.powf(db / 20.0).clamp(0.001, 0.5);
+        af.push(format!("agate=threshold={:.5}:ratio=3:attack=10:release=120", lin));
+    }
+
+    if dsp.eq_bass_db.abs() > 0.1 {
+        af.push(format!(
+            "equalizer=f=100:t=h:w=120:g={:.1}",
+            dsp.eq_bass_db.clamp(-12.0, 12.0)
+        ));
+    }
+    if dsp.eq_mid_db.abs() > 0.1 {
+        af.push(format!(
+            "equalizer=f=1000:t=h:w=400:g={:.1}",
+            dsp.eq_mid_db.clamp(-12.0, 12.0)
+        ));
+    }
+    if dsp.eq_treble_db.abs() > 0.1 {
+        af.push(format!(
+            "equalizer=f=8000:t=h:w=3000:g={:.1}",
+            dsp.eq_treble_db.clamp(-12.0, 12.0)
+        ));
+    }
+
+    if dsp.compressor_enabled {
+        af.push("acompressor=threshold=0.125:ratio=4:attack=10:release=120".to_string());
+    }
+    if dsp.gain_db.abs() > 0.1 {
+        af.push(format!("volume={:.1}dB", dsp.gain_db.clamp(-24.0, 24.0)));
+    }
+
+    push_atempo_filters(&mut af, speed);
+
+    if dsp.trim_silence {
+        af.push(
+            "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_duration=0.6:stop_threshold=-45dB"
+                .to_string(),
+        );
+    }
+
+    if dsp.fade_in_sec > 0.05 {
+        af.push(format!("afade=t=in:st=0:d={:.2}", dsp.fade_in_sec.min(30.0)));
+    }
+    if dsp.fade_out_sec > 0.05 {
+        if let Some(dur) = clip_duration_sec {
+            let st = (dur - dsp.fade_out_sec).max(0.0);
+            af.push(format!(
+                "afade=t=out:st={:.2}:d={:.2}",
+                st,
+                dsp.fade_out_sec.min(30.0)
+            ));
+        }
+    }
+
+    if dsp.loudnorm_enabled {
+        let lufs = dsp.loudnorm_lufs.clamp(-24.0, -9.0);
+        af.push(format!("loudnorm=I={:.1}:TP=-1.5:LRA=11", lufs));
+    }
+    if dsp.limiter_enabled {
+        af.push("alimiter=limit=0.891".to_string());
+    }
+
+    af
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AudioAnalysis {
+    pub duration_sec: f64,
+    pub sample_rate: String,
+    pub channels: String,
+    pub codec: String,
+    pub mean_volume_db: String,
+    pub max_volume_db: String,
+    pub waveform_png: String,
+    pub summary: String,
+}
+
+pub fn analyze_audio_file(path: &Path) -> AudioAnalysis {
+    let mut out_info = AudioAnalysis::default();
+
+    if let Ok(out) = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=codec_name,sample_rate,channels:format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+        ])
+        .arg(path)
+        .output()
+    {
+        if out.status.success() {
+            let lines: Vec<String> = String::from_utf8_lossy(&out.stdout)
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+            if let Some(c) = lines.first() {
+                out_info.codec = c.clone();
+            }
+            if let Some(sr) = lines.get(1) {
+                out_info.sample_rate = format!("{} Hz", sr);
+            }
+            if let Some(ch) = lines.get(2) {
+                out_info.channels = format!("{} ch", ch);
+            }
+            if let Some(dur) = lines.get(3).and_then(|d| d.parse::<f64>().ok()) {
+                out_info.duration_sec = dur;
+            }
+        }
+    }
+
+    if let Ok(vout) = Command::new("ffmpeg")
+        .args(["-hide_banner", "-i"])
+        .arg(path)
+        .args(["-af", "volumedetect", "-f", "null", "-"])
+        .output()
+    {
+        let stderr = String::from_utf8_lossy(&vout.stderr);
+        for line in stderr.lines() {
+            if let Some(pos) = line.find("mean_volume:") {
+                out_info.mean_volume_db = line[pos + 12..].trim().to_string();
+            } else if let Some(pos) = line.find("max_volume:") {
+                out_info.max_volume_db = line[pos + 11..].trim().to_string();
+            }
+        }
+    }
+
+    let wave_png = std::env::temp_dir().join(format!(
+        "kaal_wave_{}.png",
+        chrono::Utc::now().timestamp_millis()
+    ));
+    let wout = Command::new("ffmpeg")
+        .args(["-y", "-i"])
+        .arg(path)
+        .args([
+            "-filter_complex",
+            "aformat=channel_layouts=mono,showwavespic=s=960x140:colors=#00d4b8|#38bdf8",
+            "-frames:v",
+            "1",
+        ])
+        .arg(&wave_png)
+        .output();
+    if let Ok(o) = wout {
+        if o.status.success() && wave_png.exists() {
+            out_info.waveform_png = wave_png.to_string_lossy().to_string();
+        }
+    }
+
+    out_info.summary = format!(
+        "{} • {} • {} • Mean {} • Peak {}",
+        if out_info.codec.is_empty() {
+            "Audio"
+        } else {
+            &out_info.codec
+        },
+        out_info.sample_rate,
+        out_info.channels,
+        if out_info.mean_volume_db.is_empty() {
+            "N/A"
+        } else {
+            &out_info.mean_volume_db
+        },
+        if out_info.max_volume_db.is_empty() {
+            "N/A"
+        } else {
+            &out_info.max_volume_db
+        },
+    );
+
+    out_info
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AudioEditRequest {
+    pub src_path: String,
+    pub dest_path: String,
+    #[serde(default)]
+    pub start_sec: f64,
+    #[serde(default)]
+    pub end_sec: f64,
+    #[serde(default = "default_speed_one")]
+    pub speed: f64,
+    #[serde(default)]
+    pub reverse: bool,
+    #[serde(default)]
+    pub output_format: String, // "wav" | "flac" | "mp3" | "ogg" | "m4a"
+    #[serde(default)]
+    pub preview_only: bool,
+    #[serde(default)]
+    pub dsp: AudioDspOptions,
+}
+
+fn default_speed_one() -> f64 {
+    1.0
+}
+
+pub fn process_audio_edit(req: &AudioEditRequest) -> Result<String> {
+    let src = Path::new(&req.src_path);
+    let dest = Path::new(&req.dest_path);
+    let mut cmd = Command::new("ffmpeg");
+    cmd.arg("-y");
+    if req.start_sec > 0.01 {
+        cmd.args(["-ss", &format!("{:.2}", req.start_sec)]);
+    }
+    cmd.arg("-i").arg(src);
+    let dur = if req.end_sec > req.start_sec + 0.1 {
+        let d = req.end_sec - req.start_sec.max(0.0);
+        cmd.args(["-t", &format!("{:.2}", d)]);
+        Some(d / req.speed.clamp(0.25, 4.0))
+    } else if req.preview_only {
+        cmd.args(["-t", "10.0"]);
+        Some(10.0)
+    } else {
+        None
+    };
+
+    let mut af = build_ffmpeg_audio_filter_chain(&req.dsp, req.speed, dur);
+    if req.reverse {
+        af.push("areverse".to_string());
+    }
+    if !af.is_empty() {
+        cmd.args(["-af", &af.join(",")]);
+    }
+
+    let ext = dest
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_lowercase())
+        .unwrap_or_default();
+    match ext.as_str() {
+        "wav" => {
+            cmd.args(["-c:a", "pcm_s16le"]);
+        }
+        "flac" => {
+            cmd.args(["-c:a", "flac"]);
+        }
+        "mp3" => {
+            cmd.args(["-c:a", "libmp3lame", "-q:a", "2"]);
+        }
+        "ogg" | "opus" => {
+            cmd.args(["-c:a", "libvorbis", "-q:a", "5"]);
+        }
+        "m4a" | "aac" => {
+            cmd.args(["-c:a", "aac", "-b:a", "192k"]);
+        }
+        _ => {}
+    }
+
+    cmd.arg(dest);
+    let out = cmd.output().context("ffmpeg not found on PATH")?;
+    if out.status.success() {
+        Ok(format!("Exported audio: {}", dest.display()))
+    } else {
+        anyhow::bail!(
+            "ffmpeg audio error: {}",
+            String::from_utf8_lossy(&out.stderr)
+                .lines()
+                .rev()
+                .take(4)
+                .collect::<Vec<_>>()
+                .join(" | ")
+        )
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct VideoEditRequestV2 {
+    pub src_path: String,
+    pub dest_path: String,
+    #[serde(default)]
+    pub start_sec: f64,
+    #[serde(default)]
+    pub end_sec: f64,
+    #[serde(default)]
+    pub mute: bool,
+    #[serde(default)]
+    pub rotate_deg: i32,
+    #[serde(default)]
+    pub flip_h: bool,
+    #[serde(default)]
+    pub flip_v: bool,
+    #[serde(default)]
+    pub snapshot_only: bool,
+    #[serde(default = "default_speed_one")]
+    pub speed: f64,
+    #[serde(default)]
+    pub reverse: bool,
+    #[serde(default)]
+    pub resolution: String, // "source" | "2160p" | "1080p" | "720p" | "480p"
+    #[serde(default)]
+    pub target_fps: u32,
+    #[serde(default)]
+    pub crop_aspect: String, // "source" | "16:9" | "9:16" | "1:1" | "4:3"
+    #[serde(default)]
+    pub brightness: f32, // -0.5 .. 0.5
+    #[serde(default = "default_speed_one")]
+    pub contrast: f64, // 0.5 .. 2.0
+    #[serde(default = "default_speed_one")]
+    pub saturation: f64, // 0.0 .. 2.5
+    #[serde(default = "default_speed_one")]
+    pub gamma: f64, // 0.5 .. 2.0
+    #[serde(default)]
+    pub video_denoise: bool,
+    #[serde(default)]
+    pub sharpen: bool,
+    #[serde(default)]
+    pub grayscale: bool,
+    #[serde(default)]
+    pub sepia: bool,
+    #[serde(default)]
+    pub vignette: bool,
+    #[serde(default)]
+    pub fade_in_sec: f64,
+    #[serde(default)]
+    pub fade_out_sec: f64,
+    #[serde(default)]
+    pub overlay_text: String,
+    #[serde(default)]
+    pub overlay_pos: String, // "bottom-left" | "bottom-center" | "top-left" | "center"
+    #[serde(default)]
+    pub chroma_enabled: bool,
+    #[serde(default)]
+    pub chroma_color: String, // e.g. "0x00ff00"
+    #[serde(default)]
+    pub chroma_similarity: f32,
+    #[serde(default)]
+    pub chroma_bg_path: String,
+    #[serde(default)]
+    pub mix_audio_path: String,
+    #[serde(default = "default_mix_vol")]
+    pub mix_audio_volume: f32,
+    #[serde(default)]
+    pub replace_audio: bool,
+    #[serde(default)]
+    pub concat_paths: Vec<String>,
+    #[serde(default)]
+    pub export_preset: String, // "mp4_h264" | "mp4_h265" | "webm_vp9" | "gif" | "audio_wav" | "audio_mp3"
+    #[serde(default = "default_crf")]
+    pub crf: u32,
+    #[serde(default)]
+    pub preview_only: bool,
+    #[serde(default)]
+    pub audio_dsp: AudioDspOptions,
+}
+
+fn default_mix_vol() -> f32 {
+    0.5
+}
+fn default_crf() -> u32 {
+    23
+}
+
+pub fn process_video_edit_v2(req: &VideoEditRequestV2) -> Result<String> {
+    let src = Path::new(&req.src_path);
+    let dest = Path::new(&req.dest_path);
+
+    if req.snapshot_only {
+        return process_video_edit(src, dest, req.start_sec, req.end_sec, false, req.rotate_deg, true);
+    }
+
+    // Multi-clip concat shortcut when user appends additional clips
+    if !req.concat_paths.is_empty() {
+        let list_path = std::env::temp_dir().join(format!(
+            "kaal_concat_{}.txt",
+            chrono::Utc::now().timestamp_millis()
+        ));
+        let mut lines = format!("file '{}'\n", src.display().to_string().replace('\'', "'\\''"));
+        for p in &req.concat_paths {
+            if !p.trim().is_empty() {
+                lines.push_str(&format!(
+                    "file '{}'\n",
+                    p.trim().replace('\'', "'\\''")
+                ));
+            }
+        }
+        fs::write(&list_path, lines)?;
+        let out = Command::new("ffmpeg")
+            .args(["-y", "-f", "concat", "-safe", "0", "-i"])
+            .arg(&list_path)
+            .args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-c:a", "aac"])
+            .arg(dest)
+            .output()
+            .context("ffmpeg not found on PATH")?;
+        let _ = fs::remove_file(&list_path);
+        if out.status.success() {
+            return Ok(format!("Merged {} clip(s) to {}", req.concat_paths.len() + 1, dest.display()));
+        }
+        anyhow::bail!(
+            "ffmpeg concat error: {}",
+            String::from_utf8_lossy(&out.stderr).lines().rev().take(4).collect::<Vec<_>>().join(" | ")
+        );
+    }
+
+    // Audio-only extraction from video with full noise cancellation / DSP
+    if req.export_preset == "audio_wav" || req.export_preset == "audio_mp3" {
+        let a_req = AudioEditRequest {
+            src_path: req.src_path.clone(),
+            dest_path: req.dest_path.clone(),
+            start_sec: req.start_sec,
+            end_sec: req.end_sec,
+            speed: req.speed,
+            reverse: req.reverse,
+            output_format: if req.export_preset == "audio_wav" { "wav".into() } else { "mp3".into() },
+            preview_only: req.preview_only,
+            dsp: req.audio_dsp.clone(),
+        };
+        return process_audio_edit(&a_req);
+    }
+
+    let mut cmd = Command::new("ffmpeg");
+    cmd.arg("-y");
+    if req.start_sec > 0.01 {
+        cmd.args(["-ss", &format!("{:.2}", req.start_sec)]);
+    }
+    cmd.arg("-i").arg(src);
+
+    let clip_dur = if req.end_sec > req.start_sec + 0.1 {
+        let d = req.end_sec - req.start_sec.max(0.0);
+        cmd.args(["-t", &format!("{:.2}", d)]);
+        Some(d / req.speed.clamp(0.25, 4.0))
+    } else if req.preview_only {
+        cmd.args(["-t", "8.0"]);
+        Some(8.0)
+    } else {
+        None
+    };
+
+    let has_mix_audio = !req.mute && !req.mix_audio_path.trim().is_empty() && Path::new(req.mix_audio_path.trim()).exists();
+    let has_chroma_bg = req.chroma_enabled && !req.chroma_bg_path.trim().is_empty() && Path::new(req.chroma_bg_path.trim()).exists();
+
+    let mut extra_input_idx = 1usize;
+    let mix_idx = if has_mix_audio {
+        cmd.arg("-i").arg(req.mix_audio_path.trim());
+        let i = extra_input_idx;
+        extra_input_idx += 1;
+        Some(i)
+    } else {
+        None
+    };
+    let bg_idx = if has_chroma_bg {
+        cmd.arg("-i").arg(req.chroma_bg_path.trim());
+        Some(extra_input_idx)
+    } else {
+        None
+    };
+
+    let mut vf: Vec<String> = Vec::new();
+    match ((req.rotate_deg % 360) + 360) % 360 {
+        90 => vf.push("transpose=1".to_string()),
+        180 => vf.push("transpose=1,transpose=1".to_string()),
+        270 => vf.push("transpose=2".to_string()),
+        _ => {}
+    }
+    if req.flip_h {
+        vf.push("hflip".to_string());
+    }
+    if req.flip_v {
+        vf.push("vflip".to_string());
+    }
+
+    match req.crop_aspect.as_str() {
+        "16:9" => vf.push("crop=min(iw\\,ih*16/9):min(ih\\,iw*9/16)".to_string()),
+        "9:16" => vf.push("crop=min(iw\\,ih*9/16):min(ih\\,iw*16/9)".to_string()),
+        "1:1" => vf.push("crop=min(iw\\,ih):min(iw\\,ih)".to_string()),
+        "4:3" => vf.push("crop=min(iw\\,ih*4/3):min(ih\\,iw*3/4)".to_string()),
+        _ => {}
+    }
+
+    match req.resolution.as_str() {
+        "2160p" => vf.push("scale=-2:2160".to_string()),
+        "1080p" => vf.push("scale=-2:1080".to_string()),
+        "720p" => vf.push("scale=-2:720".to_string()),
+        "480p" => vf.push("scale=-2:480".to_string()),
+        _ => {}
+    }
+
+    if req.target_fps >= 10 && req.target_fps <= 120 {
+        vf.push(format!("fps={}", req.target_fps));
+    }
+
+    let speed = req.speed.clamp(0.25, 4.0);
+    if (speed - 1.0).abs() > 0.01 {
+        vf.push(format!("setpts={:.4}*PTS", 1.0 / speed));
+    }
+    if req.reverse {
+        vf.push("reverse".to_string());
+    }
+
+    if req.brightness.abs() > 0.01
+        || (req.contrast - 1.0).abs() > 0.02
+        || (req.saturation - 1.0).abs() > 0.02
+        || (req.gamma - 1.0).abs() > 0.02
+    {
+        vf.push(format!(
+            "eq=brightness={:.2}:contrast={:.2}:saturation={:.2}:gamma={:.2}",
+            req.brightness.clamp(-0.5, 0.5),
+            req.contrast.clamp(0.5, 2.0),
+            req.saturation.clamp(0.0, 2.5),
+            req.gamma.clamp(0.5, 2.0)
+        ));
+    }
+
+    if req.video_denoise {
+        vf.push("hqdn3d=3:2:4:3".to_string());
+    }
+    if req.sharpen {
+        vf.push("unsharp=5:5:0.8:5:5:0.0".to_string());
+    }
+    if req.grayscale {
+        vf.push("hue=s=0".to_string());
+    } else if req.sepia {
+        vf.push("colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131".to_string());
+    }
+    if req.vignette {
+        vf.push("vignette=PI/4".to_string());
+    }
+
+    if req.fade_in_sec > 0.05 {
+        vf.push(format!("fade=t=in:st=0:d={:.2}", req.fade_in_sec.min(15.0)));
+    }
+    if req.fade_out_sec > 0.05 {
+        if let Some(d) = clip_dur {
+            vf.push(format!(
+                "fade=t=out:st={:.2}:d={:.2}",
+                (d - req.fade_out_sec).max(0.0),
+                req.fade_out_sec.min(15.0)
+            ));
+        }
+    }
+
+    if !req.overlay_text.trim().is_empty() {
+        let safe_txt = req
+            .overlay_text
+            .trim()
+            .replace('\\', "\\\\")
+            .replace(':', "\\:")
+            .replace('\'', "\\'");
+        let (x_expr, y_expr) = match req.overlay_pos.as_str() {
+            "top-left" => ("24", "24"),
+            "bottom-center" => ("(w-text_w)/2", "h-text_h-28"),
+            "center" => ("(w-text_w)/2", "(h-text_h)/2"),
+            _ => ("24", "h-text_h-28"),
+        };
+        vf.push(format!(
+            "drawtext=text='{}':fontcolor=white:fontsize=28:box=1:boxcolor=0x00000099:boxborderw=8:x={}:y={}",
+            safe_txt, x_expr, y_expr
+        ));
+    }
+
+    let mut af = build_ffmpeg_audio_filter_chain(&req.audio_dsp, req.speed, clip_dur);
+    if req.reverse {
+        af.push("areverse".to_string());
+    }
+
+    let need_reencode_audio = !af.is_empty() || mix_idx.is_some() || req.export_preset == "webm_vp9";
+    let need_reencode_video = !vf.is_empty() || bg_idx.is_some() || req.export_preset != "mp4_h264" || src.extension() != dest.extension();
+
+    if req.export_preset == "gif" {
+        let mut gif_vf = vf.clone();
+        gif_vf.push("fps=15".to_string());
+        gif_vf.push("scale=640:-1:flags=lanczos".to_string());
+        cmd.args(["-vf", &gif_vf.join(","), "-an"]);
+    } else if bg_idx.is_some() || mix_idx.is_some() {
+        // Use filter_complex when combining extra background video (chroma key) or audio mix track
+        let mut fc = Vec::new();
+        if let Some(bi) = bg_idx {
+            let color = if req.chroma_color.trim().is_empty() {
+                "0x00ff00"
+            } else {
+                req.chroma_color.trim()
+            };
+            let sim = req.chroma_similarity.clamp(0.05, 0.5);
+            let pre_vf = if vf.is_empty() {
+                String::new()
+            } else {
+                format!("{},", vf.join(","))
+            };
+            fc.push(format!(
+                "[0:v]{}chromakey={}:{:.2}:0.1[fg];[{}:v][fg]scale2ref[bg][fg2];[bg][fg2]overlay=0:0[vout]",
+                pre_vf, color, sim, bi
+            ));
+        } else if !vf.is_empty() {
+            fc.push(format!("[0:v]{}[vout]", vf.join(",")));
+        }
+
+        if let Some(mi) = mix_idx {
+            let mvol = req.mix_audio_volume.clamp(0.0, 2.0);
+            if req.replace_audio {
+                let mut m_chain = vec![format!("volume={:.2}", mvol)];
+                m_chain.extend(af.clone());
+                fc.push(format!("[{}:a]{}[aout]", mi, m_chain.join(",")));
+            } else {
+                let main_a = if af.is_empty() {
+                    "[0:a]anull[a0]".to_string()
+                } else {
+                    format!("[0:a]{}[a0]", af.join(","))
+                };
+                fc.push(main_a);
+                fc.push(format!("[{}:a]volume={:.2}[a1]", mi, mvol));
+                fc.push("[a0][a1]amix=inputs=2:duration=first:normalize=0[aout]".to_string());
+            }
+        } else if !req.mute && !af.is_empty() {
+            fc.push(format!("[0:a]{}[aout]", af.join(",")));
+        }
+
+        cmd.args(["-filter_complex", &fc.join(";")]);
+        if bg_idx.is_some() || !vf.is_empty() {
+            cmd.args(["-map", "[vout]"]);
+        } else {
+            cmd.args(["-map", "0:v?"]);
+        }
+        if req.mute {
+            cmd.arg("-an");
+        } else if mix_idx.is_some() || !af.is_empty() {
+            cmd.args(["-map", "[aout]"]);
+        } else {
+            cmd.args(["-map", "0:a?"]);
+        }
+    } else {
+        if !vf.is_empty() {
+            cmd.args(["-vf", &vf.join(",")]);
+        }
+        if req.mute {
+            cmd.arg("-an");
+        } else if !af.is_empty() {
+            cmd.args(["-af", &af.join(",")]);
+        }
+    }
+
+    if req.export_preset != "gif" {
+        if !need_reencode_video && !need_reencode_audio && !req.mute {
+            cmd.args(["-c", "copy"]);
+        } else {
+            let crf = req.crf.clamp(14, 34).to_string();
+            if need_reencode_video || bg_idx.is_some() {
+                match req.export_preset.as_str() {
+                    "mp4_h265" => {
+                        cmd.args(["-c:v", "libx265", "-preset", "fast", "-crf", &crf, "-pix_fmt", "yuv420p"]);
+                    }
+                    "webm_vp9" => {
+                        cmd.args(["-c:v", "libvpx-vp9", "-crf", &crf, "-b:v", "0"]);
+                    }
+                    _ => {
+                        cmd.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", &crf, "-pix_fmt", "yuv420p"]);
+                    }
+                }
+            } else {
+                cmd.args(["-c:v", "copy"]);
+            }
+            if !req.mute {
+                if req.export_preset == "webm_vp9" {
+                    cmd.args(["-c:a", "libopus", "-b:a", "160k"]);
+                } else if need_reencode_audio {
+                    cmd.args(["-c:a", "aac", "-b:a", "192k"]);
+                } else {
+                    cmd.args(["-c:a", "copy"]);
+                }
+            }
+        }
+    }
+
+    cmd.arg(dest);
+    let out = cmd.output().context("ffmpeg not found on PATH")?;
+    if out.status.success() {
+        Ok(format!("Exported {}", dest.display()))
+    } else {
+        anyhow::bail!(
+            "ffmpeg error: {}",
+            String::from_utf8_lossy(&out.stderr)
+                .lines()
+                .rev()
+                .take(4)
+                .collect::<Vec<_>>()
+                .join(" | ")
+        )
+    }
+}
+
+fn probe_audio_meta(path: &Path, sz: u64) -> String {
+    if let Ok(out) = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "a:0",
+            "-show_entries",
+            "stream=codec_name,sample_rate,channels:format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+        ])
+        .arg(path)
+        .output()
+    {
+        if out.status.success() {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            let lines: Vec<&str> = stdout
+                .lines()
+                .map(|l| l.trim())
+                .filter(|l| !l.is_empty())
+                .collect();
+            if !lines.is_empty() {
+                let codec = lines[0];
+                let sr = lines.get(1).copied().unwrap_or("");
+                let ch = lines.get(2).copied().unwrap_or("");
+                let dur = lines
+                    .get(3)
+                    .and_then(|d| d.parse::<f64>().ok())
+                    .map(|s| format!("{:.1}s", s))
+                    .unwrap_or_default();
+                return format!(
+                    "{} • {} Hz • {} ch • {} • {}",
+                    codec,
+                    sr,
+                    ch,
+                    dur,
+                    crate::utils::format_size(sz)
+                );
+            }
+        }
+    }
+    format!("Audio • {}", crate::utils::format_size(sz))
 }
 
 fn probe_video_meta(path: &Path, sz: u64) -> String {
@@ -1804,5 +2697,177 @@ mod tests {
         assert!(doc.html_preview.contains("<h1>Studio Test</h1>"));
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_audio_dsp_filter_chain_and_real_ffmpeg_noise_cancel() {
+        assert_eq!(detect_studio_kind(Path::new("podcast.wav")), "audio");
+        assert_eq!(detect_studio_kind(Path::new("song.mp3")), "audio");
+        assert_eq!(detect_studio_kind(Path::new("clip.mp4")), "video");
+
+        let dsp = AudioDspOptions {
+            noise_cancel_mode: "hybrid".to_string(),
+            noise_reduction_db: 18.0,
+            noise_floor_db: -30.0,
+            voice_isolation_hz: 80,
+            declick: true,
+            declip: true,
+            noise_gate_enabled: true,
+            noise_gate_threshold_db: -40.0,
+            compressor_enabled: true,
+            limiter_enabled: true,
+            loudnorm_enabled: true,
+            loudnorm_lufs: -14.0,
+            trim_silence: false,
+            gain_db: 2.0,
+            eq_bass_db: 1.5,
+            eq_mid_db: 0.0,
+            eq_treble_db: 2.0,
+            fade_in_sec: 0.1,
+            fade_out_sec: 0.1,
+        };
+        let chain = build_ffmpeg_audio_filter_chain(&dsp, 1.25, Some(2.0));
+        let joined = chain.join(",");
+        assert!(joined.contains("adeclip"));
+        assert!(joined.contains("adeclick"));
+        assert!(joined.contains("highpass=f=80"));
+        assert!(joined.contains("afftdn="));
+        assert!(joined.contains("anlmdn="));
+        assert!(joined.contains("agate="));
+        assert!(joined.contains("acompressor="));
+        assert!(joined.contains("equalizer=f=100"));
+        assert!(joined.contains("equalizer=f=8000"));
+        assert!(joined.contains("atempo=1.250"));
+        assert!(joined.contains("loudnorm="));
+        assert!(joined.contains("alimiter="));
+
+        // If ffmpeg is present, verify real execution on synthetic audio and video
+        if Command::new("ffmpeg").arg("-version").output().is_ok() {
+            let dir = std::env::temp_dir().join(format!("kaal_av_test_{}", std::process::id()));
+            let _ = fs::create_dir_all(&dir);
+
+            let wav_in = dir.join("noisy.wav");
+            let wav_out = dir.join("clean.wav");
+            let gen_a = Command::new("ffmpeg")
+                .args(["-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=1.5"])
+                .arg(&wav_in)
+                .output()
+                .unwrap();
+            assert!(gen_a.status.success());
+
+            let analysis = analyze_audio_file(&wav_in);
+            assert!(!analysis.waveform_png.is_empty());
+            assert!(Path::new(&analysis.waveform_png).is_file());
+            let _ = fs::remove_file(&analysis.waveform_png);
+
+            let a_req = AudioEditRequest {
+                src_path: wav_in.to_string_lossy().to_string(),
+                dest_path: wav_out.to_string_lossy().to_string(),
+                start_sec: 0.0,
+                end_sec: 1.4,
+                speed: 1.0,
+                reverse: false,
+                output_format: "wav".into(),
+                preview_only: false,
+                dsp: dsp.clone(),
+            };
+            let a_msg = process_audio_edit(&a_req).expect("process_audio_edit");
+            assert!(a_msg.contains("Exported audio"));
+            assert!(wav_out.is_file());
+
+            // Video + Audio Noise Cancellation V2 test
+            let mp4_in = dir.join("clip.mp4");
+            let mp4_out = dir.join("clip_clean.mp4");
+            let gen_v = Command::new("ffmpeg")
+                .args([
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "testsrc=size=320x240:rate=24:duration=1.5",
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=440:duration=1.5",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:a",
+                    "aac",
+                ])
+                .arg(&mp4_in)
+                .output()
+                .unwrap();
+            assert!(gen_v.status.success());
+
+            let v_req = VideoEditRequestV2 {
+                src_path: mp4_in.to_string_lossy().to_string(),
+                dest_path: mp4_out.to_string_lossy().to_string(),
+                start_sec: 0.0,
+                end_sec: 1.3,
+                rotate_deg: 90,
+                brightness: 0.05,
+                contrast: 1.1,
+                saturation: 1.1,
+                gamma: 1.0,
+                video_denoise: true,
+                export_preset: "mp4_h264".into(),
+                crf: 24,
+                audio_dsp: dsp,
+                ..Default::default()
+            };
+            let v_msg = process_video_edit_v2(&v_req).expect("process_video_edit_v2");
+            assert!(v_msg.contains("Exported"));
+            assert!(mp4_out.is_file());
+
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn test_obs_scenes_and_ffmpeg_args_builder() {
+        let scenes = obs::default_obs_scenes();
+        assert!(scenes.len() >= 3);
+        let devs = obs::enumerate_obs_devices();
+        assert!(devs.iter().any(|d| d.kind == "display"));
+
+        let req = obs::ObsCaptureRequest {
+            mode: "record_video".into(),
+            output_path: "/tmp/out.mkv".into(),
+            stream_url: String::new(),
+            display_input: ":0.0".into(),
+            capture_width: 1280,
+            capture_height: 720,
+            capture_x: 0,
+            capture_y: 0,
+            fps: 30,
+            video_bitrate_kbps: 4000,
+            encoder_preset: "veryfast".into(),
+            include_display: true,
+            include_webcam: true,
+            webcam_device: "/dev/video0".into(),
+            webcam_pip_width: 320,
+            include_mic: true,
+            mic_device: "default".into(),
+            mic_volume: 1.0,
+            include_desktop_audio: true,
+            desktop_device: "default.monitor".into(),
+            desktop_volume: 0.8,
+            overlay_text: "Live Studio".into(),
+            overlay_image: String::new(),
+            audio_dsp: AudioDspOptions {
+                noise_cancel_mode: "afftdn".into(),
+                voice_isolation_hz: 80,
+                ..Default::default()
+            },
+        };
+        let args = obs::build_obs_ffmpeg_args(&req, "/tmp/out.mkv").unwrap();
+        let joined = args.join(" ");
+        assert!(joined.contains("x11grab"));
+        assert!(joined.contains("/dev/video0"));
+        assert!(joined.contains("afftdn="));
+        assert!(joined.contains("amix=inputs=2"));
+        assert!(joined.contains("drawtext="));
     }
 }

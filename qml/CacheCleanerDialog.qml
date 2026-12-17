@@ -122,7 +122,7 @@ Dialog {
                             text: model.path + " — " + model.recommendation
                             font.pixelSize: 11
                             color: theme ? theme.textSecondaryColor : "#888888"
-                            elide: Text.ElideMiddle
+                            wrapMode: Text.Wrap
                             Layout.fillWidth: true
                         }
                     }
@@ -159,6 +159,7 @@ Dialog {
             text: dlg.lastResult
             font.bold: true
             color: theme ? theme.successColor : "#43a047"
+            wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
 
@@ -187,9 +188,12 @@ Dialog {
         id: confirmCleanDialog
         title: qsTr("Confirm Cache Cleanup")
         modal: true
+        width: 420
         anchors.centerIn: parent
         standardButtons: Dialog.Yes | Dialog.No
         Label {
+            width: confirmCleanDialog.availableWidth
+            wrapMode: Text.WordWrap
             text: qsTr("Delete the %1 reviewed cache item(s) permanently?").arg(dlg.checkedPaths.length)
         }
         onAccepted: {

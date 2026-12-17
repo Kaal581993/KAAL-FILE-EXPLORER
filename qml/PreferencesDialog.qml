@@ -384,9 +384,9 @@ Dialog {
                             }
                         }
                     }
-                    CheckBox { id: showCheckboxesCb; text: qsTr("Show multi-select checkboxes on files & folders (Windows Explorer style)") }
-                    CheckBox { id: singleClickCb; text: qsTr("Single-click to open items (Dolphin style)") }
-                    CheckBox { id: showHiddenCb; text: qsTr("Show hidden dotfiles by default") }
+                    CheckBox { id: showCheckboxesCb; Layout.fillWidth: true; text: qsTr("Show multi-select checkboxes on files & folders (Windows Explorer style)"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                    CheckBox { id: singleClickCb; Layout.fillWidth: true; text: qsTr("Single-click to open items (Dolphin style)"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                    CheckBox { id: showHiddenCb; Layout.fillWidth: true; text: qsTr("Show hidden dotfiles by default"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
                     Button {
                         text: qsTr("Re-detect OS Theme & Icon Pack")
                         onClicked: {
@@ -407,11 +407,11 @@ Dialog {
                         ColumnLayout {
                             anchors.fill: parent
                             spacing: 6
-                            CheckBox { id: cardItemCountCb; text: qsTr("Show folder item counts (e.g. '12 items') & file sizes") }
-                            CheckBox { id: cardTimestampsCb; text: qsTr("Show Created, Modified & Edited/Accessed timestamps on cards") }
-                            CheckBox { id: cardTypeCb; text: qsTr("Show File Type label ('Folder', 'PDF Document', 'PNG Image')") }
-                            CheckBox { id: cardRatingCb; text: qsTr("Show interactive 5-star Ratings (★) below cards & in Inspector") }
-                            CheckBox { id: folderThumbsCb; text: qsTr("Show miniature folder content preview thumbnails on folder icons") }
+                            CheckBox { id: cardItemCountCb; Layout.fillWidth: true; text: qsTr("Show folder item counts (e.g. '12 items') & file sizes"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                            CheckBox { id: cardTimestampsCb; Layout.fillWidth: true; text: qsTr("Show Created, Modified & Edited/Accessed timestamps on cards"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                            CheckBox { id: cardTypeCb; Layout.fillWidth: true; text: qsTr("Show File Type label ('Folder', 'PDF Document', 'PNG Image')"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                            CheckBox { id: cardRatingCb; Layout.fillWidth: true; text: qsTr("Show interactive 5-star Ratings (★) below cards & in Inspector"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                            CheckBox { id: folderThumbsCb; Layout.fillWidth: true; text: qsTr("Show miniature folder content preview thumbnails on folder icons"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
                         }
                     }
                     Item { Layout.fillHeight: true }
@@ -508,11 +508,13 @@ Dialog {
                 ColumnLayout {
                     spacing: 10
                     Label { text: qsTr("Toolbars, Ribbon Panel & Multi-Toolbar Installer"); font.bold: true; font.pixelSize: 15 }
-                    CheckBox { id: showExclusiveCb; text: qsTr("Show Command & Suite Toolbar") }
-                    CheckBox { id: toolbarExpandedCb; text: qsTr("Expand Windows Explorer-style multi-tab Ribbon Panel") }
+                    CheckBox { id: showExclusiveCb; Layout.fillWidth: true; text: qsTr("Show Command & Suite Toolbar"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
+                    CheckBox { id: toolbarExpandedCb; Layout.fillWidth: true; text: qsTr("Expand Windows Explorer-style multi-tab Ribbon Panel"); contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing } }
                     Label {
                         text: qsTr("Active Toolbar Profile: %1").arg(appBridge.active_toolbar_profile)
                         color: theme ? theme.primaryColor : "#3daee9"
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
                     }
                     Button {
                         text: qsTr("Configure Toolbars & Install Toolbar Profiles...")
@@ -528,7 +530,9 @@ Dialog {
                     Label { text: qsTr("HDD, USB, SD Card & NTFS Storage Options"); font.bold: true; font.pixelSize: 15 }
                     CheckBox {
                         id: autoMountCb
+                        Layout.fillWidth: true
                         text: qsTr("Show unmounted HDD / USB / SD partitions in Sidebar for one-click Mount")
+                        contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing }
                     }
                     Label {
                         text: qsTr("Includes automatic NTFS dirty-bit / Windows hibernation detection, ntfs-3g/ntfs3 fallback, safe eject, and diagnostic recovery script.")
@@ -744,15 +748,21 @@ Dialog {
                             spacing: 8
                             CheckBox {
                                 id: autoCheckUpdatesCb
+                                Layout.fillWidth: true
                                 text: qsTr("Automatically check for new stable GitHub releases")
+                                contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing }
                             }
                             CheckBox {
                                 id: updateDaemonCb
+                                Layout.fillWidth: true
                                 text: qsTr("Run background update checker daemon (in-app & systemd user unit)")
+                                contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing }
                             }
                             CheckBox {
                                 id: autoUpdateCb
+                                Layout.fillWidth: true
                                 text: qsTr("Automatically download and install stable updates (SHA-256 verified)")
+                                contentItem: Text { text: parent.text; font: parent.font; color: theme ? theme.textPrimaryColor : "#eff1f5"; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; leftPadding: parent.indicator.width + parent.spacing }
                             }
                             RowLayout {
                                 spacing: 10

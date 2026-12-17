@@ -106,7 +106,7 @@ Dialog {
                             text: model.description
                             font.pixelSize: 11
                             color: theme ? theme.textSecondaryColor : "#888888"
-                            elide: Text.ElideRight
+                            wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
                     }
@@ -129,6 +129,7 @@ Dialog {
             text: dlg.lastResult
             font.pixelSize: 12
             color: theme ? theme.primaryColor : "#3daee9"
+            wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
 
@@ -146,9 +147,12 @@ Dialog {
         id: confirmUninstall
         title: qsTr("Confirm Uninstall")
         modal: true
+        width: 420
         anchors.centerIn: parent
         standardButtons: Dialog.Yes | Dialog.No
         Label {
+            width: confirmUninstall.availableWidth
+            wrapMode: Text.WordWrap
             text: qsTr("Uninstall '%1' (%2)?").arg(dlg.pendingName).arg(dlg.pendingSource)
         }
         onAccepted: {

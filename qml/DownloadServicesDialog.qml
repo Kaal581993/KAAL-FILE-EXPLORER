@@ -118,8 +118,6 @@ Dialog {
                             font.pixelSize: 11
                             color: theme ? theme.textSecondaryColor : "#9aa3b2"
                             wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                     }
@@ -144,7 +142,7 @@ Dialog {
             text: dlg.statusText
             font.pixelSize: 11
             color: theme ? theme.primaryColor : "#3daee9"
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
 

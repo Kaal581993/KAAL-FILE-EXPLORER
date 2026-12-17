@@ -209,7 +209,8 @@ ApplicationWindow {
             ".pptx", ".ppt", ".odp",
             ".epub", ".pdf",
             ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff",
-            ".mp4", ".mkv", ".webm", ".avi", ".mov", ".m4v"
+            ".mp4", ".mkv", ".webm", ".avi", ".mov", ".m4v",
+            ".mp3", ".wav", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".wma", ".aiff", ".alac"
         ]
         for (var i = 0; i < exts.length; i++) {
             if (low.endsWith(exts[i])) return true
@@ -626,10 +627,20 @@ ApplicationWindow {
             MenuItem { text: qsTr("&Large Files Scanner..."); onTriggered: largeFilesDialog.open() }
             MenuItem { text: qsTr("&Unused App Uninstaller..."); onTriggered: appUninstallerDialog.open() }
             MenuItem {
-                text: qsTr("All-in-One &Studio (Docs / Media / Krita Editor)...")
+                text: qsTr("All-in-One &Studio (Docs / Audio / Video / OBS)...")
                 onTriggered: {
                     if (root.selectedFiles.length > 0) root.openStudioFile(root.selectedFiles[0])
                     else root.openStudioFile("")
+                }
+            }
+            MenuItem {
+                text: qsTr("OBS Capture, Screen Recorder & Audio &Mixer...")
+                onTriggered: {
+                    if (!studioLoader.active) studioLoader.active = true
+                    if (studioLoader.item) {
+                        studioLoader.item.theme = themeHelper
+                        studioLoader.item.enterObsMode()
+                    }
                 }
             }
             MenuSeparator {}
@@ -1487,9 +1498,11 @@ ApplicationWindow {
         id: confirmDeleteDialog
         title: root.pendingDeleteUseTrash ? qsTr("Move to Trash") : qsTr("Delete Permanently")
         modal: true
+        width: 440
         anchors.centerIn: parent
         standardButtons: Dialog.Yes | Dialog.No
         Label {
+            width: confirmDeleteDialog.availableWidth
             text: root.pendingDeleteUseTrash
                 ? qsTr("Move %1 selected item(s) to Trash?").arg(root.pendingDeletePaths.length)
                 : qsTr("Permanently delete %1 selected item(s)? This cannot be undone.").arg(root.pendingDeletePaths.length)
@@ -1517,7 +1530,9 @@ ApplicationWindow {
             ScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                contentWidth: availableWidth
                 Label {
+                    width: parent.width
                     text: root.formatShortcutsText()
                     font.pixelSize: 12
                     wrapMode: Text.WordWrap
@@ -1538,14 +1553,24 @@ ApplicationWindow {
         id: aboutDialog
         title: qsTr("About KaaL File Explorer")
         modal: true
+        width: 540
         anchors.centerIn: parent
         standardButtons: Dialog.Close
 
         ColumnLayout {
+            width: aboutDialog.availableWidth
             spacing: 8
-            Label { text: qsTr("KaaL File Explorer v") + appBridge.app_version; font.bold: true; font.pixelSize: 15 }
             Label {
-                text: qsTr("Universal Cross-Platform File Explorer & Utility Suite\n• HDD / NVMe / USB / SD Mount, Unmount, Eject & NTFS Auto-Recovery\n• Multi-Select Checkboxes, 5-Star Ratings, Item Counts & Created/Modified/Edited Details\n• KDE Color Schemes (.colors), Live Folder Color & Theme Editor\n• Windows Explorer Command Ribbon Expander, Dual-Pane Toolbar Builder & Profiles\n• KDE Service Menus & Plugins Store, Encrypted LAN Airdrop & All-in-One Studio")
+                text: qsTr("KaaL File Explorer v") + appBridge.app_version
+                font.bold: true
+                font.pixelSize: 15
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: qsTr("Universal Cross-Platform File Explorer & Utility Suite\n• HDD / NVMe / USB / SD Mount, Unmount, Eject & NTFS Auto-Recovery\n• Multi-Select Checkboxes, 5-Star Ratings, Item Counts & Created/Modified/Edited Details\n• KDE Color Schemes (.colors), Live Folder Color & Theme Editor\n• Windows Explorer Command Ribbon Expander, Dual-Pane Toolbar Builder & Profiles\n• KDE Service Menus & Plugins Store, Encrypted LAN Airdrop & All-in-One Studio (Audio/Video Noise Cancel + OBS Capture)")
             }
         }
     }

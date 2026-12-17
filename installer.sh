@@ -14,7 +14,7 @@ NC='\033[0m'
 
 # Configuration
 APP_NAME="kaaal-file-explorer"
-VERSION="2.3.0"
+VERSION="2.4.0"
 INSTALL_PREFIX="${INSTALL_PREFIX:-/usr/local}"
 BUILD_TYPE="${BUILD_TYPE:-Release}"
 BUILD_DIR="${BUILD_DIR:-build}"

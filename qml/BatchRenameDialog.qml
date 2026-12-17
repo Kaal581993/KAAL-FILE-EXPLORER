@@ -63,7 +63,7 @@ Dialog {
             delegate: Label {
                 text: "• " + modelData
                 font.pixelSize: 11
-                elide: Text.ElideMiddle
+                wrapMode: Text.WrapAnywhere
                 width: ListView.view.width
             }
         }
@@ -72,6 +72,8 @@ Dialog {
             visible: dlg.resultText.length > 0
             text: dlg.resultText
             font.bold: true
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
         }
 
         RowLayout {
