@@ -1,20 +1,38 @@
 # KaaL File Explorer
 
-[![Release v2.2.0](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?include_prereleases&style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0)
+[![Release v2.4.0](https://img.shields.io/github/v/release/Kaal581993/KAAL-FILE-EXPLORER?style=flat-square&color=38bdf8)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/latest)
+[![Latest Release Downloads](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/latest/total?style=flat-square&color=0ea5e9&label=Latest%20Downloads)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/total?style=flat-square&color=10b981&label=Total%20Downloads)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/ci.yml)
 [![Release Builds](https://img.shields.io/github/actions/workflow/status/Kaal581993/KAAL-FILE-EXPLORER/release.yml?style=flat-square&label=Release%20Builds)](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/actions/workflows/release.yml)
 [![Platforms](https://img.shields.io/badge/platform-Linux%20Wayland%20%7C%20Windows%20%7C%20macOS-818cf8?style=flat-square)](#prebuilt-downloads--package-registries)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-34d399?style=flat-square)](LICENSE)
 
-**Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, a **Greedy Low-TBW High-Throughput I/O Engine** (CoW reflink copy, solid multi-threaded `.tar.zst`, entropy-adaptive `.zip`, sparse hole punching), KDE Dolphin productivity panels, Windows Explorer-style expandable ribbon & checkboxes, NTFS/USB/SD mount & recovery manager, auto GitHub sign-in & Git operations, KDE theme/service-menu integration, encrypted LAN Airdrop sharing, and zero-permission local system tools for **Linux, macOS, and Windows**.
+## Cross-Platform Rust + Qt 6 File Manager (KDE Dolphin & Double Commander Alternative)
 
-> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v2.2.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
+**Universal Cross-Platform File Explorer, System Utility Suite & All-in-One Media/Document Studio** — built in Rust and Qt 6 / QML with native Wayland rendering, a **Greedy Low-TBW High-Throughput I/O Engine** (CoW reflink copy, solid multi-threaded `.tar.zst`, entropy-adaptive `.zip`, sparse hole punching), standard keyboard controls with Preferences **Key Bindings Configurator**, SHA-256-verified **Auto-Updater & Background Daemon**, **Audio/Video Noise Cancellation** (`afftdn`/`anlmdn`/Hybrid), **Audacity-grade Audio Studio**, **Nonlinear Video Editor**, **OBS Studio Capture & Audio Mixer**, KDE Dolphin productivity panels, NTFS/USB/SD mount & recovery manager, auto GitHub sign-in & Git operations, and encrypted LAN Airdrop sharing for **Linux, macOS, and Windows**.
+
+> **Project Website:** [kaal581993.github.io/KAAL-FILE-EXPLORER](https://kaal581993.github.io/KAAL-FILE-EXPLORER/) • **Latest Release:** [`v2.4.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.4.0) (Arch `.pkg.tar.zst`, AppImage, `.deb`, `.tar.gz`, Windows `.zip`, macOS `.dmg`)
 
 ![KaaL File Explorer Launcher Icon](data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg)
 
 ---
 
-## What's New in v2.2.0: Greedy Algorithms & Low-TBW High-Throughput Engine
+## What's New in v2.4.0 & v2.x Highlights
+
+### v2.4.0 — Explorer Studio: Noise Cancellation, Audacity Audio, Video Editor & OBS Capture
+- **Audio & Video Noise Cancellation**: Spectral FFT (`afftdn`), Non-Local Means (`anlmdn`), and Hybrid denoise presets for both audio tracks and video streams.
+- **Audacity-Grade Audio Studio & Nonlinear Video Editor**: Waveform/effect chain controls, timeline editing, FFmpeg storyboard filmstrip, trim/rotate/mute/export, and wrapped dialogs that stay cleanly within viewport bounds.
+- **OBS-Style Capture & Mixer**: Scene switching, screen/audio capture controls, and multi-source mixer directly inside Explorer Studio.
+
+### v2.3.0 — Full Keyboard Controls, Key Bindings Configurator & Auto-Updater
+- **Standard Keyboard Navigation**: `Backspace`/history navigation, arrow-key movement, `Shift+Arrow` multi-selection, type-ahead/shortcuts, and full customization in Preferences (**Key Bindings Configurator**).
+- **SHA-256 Auto-Updater & Background Daemon**: Checks stable GitHub Releases on your configured schedule (`--update-daemon`) and verifies release checksums before updating.
+
+### v2.2.1 — Stability & Zero-Leak Fixes
+- Fixed `/proc/<pid>/stat` file-descriptor leak (`1,921` → `42` FDs), QML engine shutdown drop order, and systemd unit compatibility (see [`RCA.md`](RCA.md)).
+
+### v2.2.0 — Greedy Algorithms & Low-TBW High-Throughput Engine
 
 - **Zero-TBW Same-FS CoW Reflink Copy (`FICLONE`) + Identical-Sync Fingerprint Skip**:
   - Same-filesystem batch copies greedily use Copy-on-Write (`FICLONE` on Btrfs/XFS/APFS) in **0.00 MB physical SSD TBW** (`87 ms` for `401 files / 114.1 MB`, **1,311.9 MB/s** effective throughput).
@@ -32,6 +50,23 @@
 - **Auto GitHub Sign-In & Git/GitHub Suite (`--panel github`)**: Auto-detects `gh` CLI, PAT tokens, SSH keys, and `git` identity; commits, pulls (`--rebase`), pushes (+ tags), clones repos, publishes releases/Gists, and inspects Actions CI.
 - **HDD / SSD / USB / SD Detection, Mount/Unmount & NTFS Recovery (`--panel drives`)**: Surfaces mounted and unmounted partitions with `udisksctl`, `ntfsfix -d` hibernation/dirty-bit recovery, and [`scripts/drive-health-recover.sh`](scripts/drive-health-recover.sh).
 - **Expandable Ribbon, Multi-Toolbar Builder & KDE Theme/Plugin Studio**: Collapsible 5-tab ribbon, `24px–160px` icon resizer, Dolphin dual-pane Action Builder, 6 theme presets + hex/folder swatches, KIO/KF6 service menus, and KDE Store OCS browser.
+
+---
+
+## Feature & Throughput Comparison Matrix
+
+| Capability | KaaL File Explorer (`v2.4.0`) | KDE Dolphin | Double Commander |
+|---|---|---|---|
+| **Core Stack** | Rust + Qt 6 / QML (Wayland-first) | C++ + Qt 6 / KF6 | Free Pascal + Qt / GTK |
+| **50,000-File Cold Load** | **1,909 ms** (measured) | 2,010 ms (measured) | Varies by widget set |
+| **Same-FS Copy (TBW)** | Greedy CoW `FICLONE` (**0.00 MB SSD writes**) | Standard KIO copy | Standard OS copy |
+| **Adaptive Compression** | Solid `.tar.zst` + entropy-skip `.zip` | Ark integration | Built-in archive plugins |
+| **Dual-Pane Split & Terminal** | Built-in (`F3`, `F11`, `Shift+F4`) | Built-in (`F3`, `F11`, `F4`) | Built-in dual-pane |
+| **Key Bindings Configurator** | Preferences GUI + standard nav | Built-in | Built-in |
+| **Auto-Updater (SHA-256)** | Built-in + `--update-daemon` | Distro package manager | Manual / distro |
+| **All-in-One Studio** | Docs, PDF, EPUB, Image, Audio/Video Noise Cancel, OBS Capture | External apps | External apps |
+| **LAN Airdrop Sharing** | Built-in mDNS + AES-256-GCM P2P | External (KDE Connect) | Not built-in |
+| **Platforms** | Linux, Windows, macOS | Linux (primary), Win/macOS | Linux, Windows, macOS |
 
 ---
 
@@ -145,21 +180,29 @@ Measured live on `Garuda Linux` (`Linux 7.3.6-zen1-2-zen`, `Intel Core i7-10510U
 
 ## Prebuilt Downloads & Package Registries
 
-Automated multi-OS artifacts are published at [`v2.2.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.2.0) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
+Automated multi-OS artifacts are published at [`v2.4.0`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/tag/v2.4.0) via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-| Platform | Artifact | Direct `v2.2.0` Download |
-|---|---|---|
-| **Arch Linux / Garuda / Manjaro** | Pacman package (`x86_64`) | [`kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst) |
-| **Linux (x86_64)** | AppImage (Qt 6 bundled) | [`kaaal-file-explorer-2.2.0-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-x86_64.AppImage) |
-| **Ubuntu / Debian** | `.deb` package (`amd64`) | [`kaaal-file-explorer_2.2.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer_2.2.0_amd64.deb) |
-| **Linux (Portable)** | `.tar.gz` archive | [`kaaal-file-explorer-2.2.0-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-linux-x86_64.tar.gz) |
-| **Windows (x86_64)** | Standalone `.zip` (`windeployqt`) | [`kaaal-file-explorer-2.2.0-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-windows-x86_64.zip) |
-| **macOS (arm64)** | `.dmg` bundle (`macdeployqt`) | [`kaaal-file-explorer-2.2.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-macos-arm64.dmg) |
-| **Checksums** | SHA-256 verification file | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/SHA256SUMS.txt) |
+<!-- DOWNLOAD_COUNTER_START -->
+### Live Download Counter (`v2.4.0` & All Releases)
+
+![Latest Release (v2.4.0) Downloads](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/total?style=flat-square&color=38bdf8&label=Latest%20%28v2.4.0%29%20Downloads) ![Total Downloads](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/total?style=flat-square&color=10b981&label=Total%20Downloads) ![Synced Latest Count](https://img.shields.io/badge/Synced%20v2.4.0-27%20downloads-818cf8?style=flat-square) ![Synced All-Time Count](https://img.shields.io/badge/All--Time-135%20downloads-0e8a7d?style=flat-square)
+
+| Platform | Artifact (`v2.4.0`) | Live Badge | Synced Count |
+|---|---|---|---|
+| **Arch Linux / Garuda / Manjaro** | [`kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst) | ![kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst?style=flat-square&color=38bdf8&label=dl) | **1** |
+| **Linux (Portable .tar.gz)** | [`kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz) | ![kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz?style=flat-square&color=38bdf8&label=dl) | **6** |
+| **macOS (Apple Silicon .dmg)** | [`kaaal-file-explorer-2.4.0-macos-arm64.dmg`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-macos-arm64.dmg) | ![kaaal-file-explorer-2.4.0-macos-arm64.dmg](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/kaaal-file-explorer-2.4.0-macos-arm64.dmg?style=flat-square&color=38bdf8&label=dl) | **2** |
+| **Windows (x86_64 Portable .zip)** | [`kaaal-file-explorer-2.4.0-windows-x86_64.zip`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-windows-x86_64.zip) | ![kaaal-file-explorer-2.4.0-windows-x86_64.zip](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/kaaal-file-explorer-2.4.0-windows-x86_64.zip?style=flat-square&color=38bdf8&label=dl) | **5** |
+| **Linux (x86_64 AppImage)** | [`kaaal-file-explorer-2.4.0-x86_64.AppImage`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-x86_64.AppImage) | ![kaaal-file-explorer-2.4.0-x86_64.AppImage](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/kaaal-file-explorer-2.4.0-x86_64.AppImage?style=flat-square&color=38bdf8&label=dl) | **4** |
+| **Ubuntu / Debian (.deb)** | [`kaaal-file-explorer_2.4.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer_2.4.0_amd64.deb) | ![kaaal-file-explorer_2.4.0_amd64.deb](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/kaaal-file-explorer_2.4.0_amd64.deb?style=flat-square&color=38bdf8&label=dl) | **2** |
+| **Checksums (SHA-256)** | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/SHA256SUMS.txt) | ![SHA256SUMS.txt](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/SHA256SUMS.txt?style=flat-square&color=38bdf8&label=dl) | **7** |
+
+> **Auto-updated counter:** Latest `v2.4.0` total: **`27`** • All releases total: **`135`** • Last synced: `2026-12-21T16:38:07Z` (GitHub API increments immediately on every asset download; Shields.io badges update live and [`.github/workflows/update-download-counter.yml`](.github/workflows/update-download-counter.yml) syncs this table hourly).
+<!-- DOWNLOAD_COUNTER_END -->
 
 - **Arch Linux (`[kaal]` Pacman Repo — Live)**:
   ```bash
-  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.2.0/kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.2.0-1-x86_64.pkg.tar.zst
+  curl -fsSLO https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst && sudo pacman -U ./kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst
 
   # Or subscribe to the [kaal] pacman repository for updates:
   printf '\n[kaal]\nSigLevel = Optional TrustAll\nServer = https://kaal581993.github.io/arch-repo/$arch\n' | sudo tee -a /etc/pacman.conf
@@ -174,8 +217,9 @@ Automated multi-OS artifacts are published at [`v2.2.0`](https://github.com/Kaal
   scoop bucket add kaal https://github.com/Kaal581993/scoop-bucket
   scoop install kaaal-file-explorer
   ```
-- **Windows (WinGet & Local Manifests)**: Submitted to [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872)
-- **Arch Linux AUR (`packaging/aur/`)**: `kaaal-file-explorer-bin` & `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO` updated for `2.2.0`
+- **Windows (WinGet & Local Multi-File Manifests)**: Submitted to [`microsoft/winget-pkgs#503872`](https://github.com/microsoft/winget-pkgs/pull/503872) (`packaging/winget/` updated to `2.4.0` multi-file `1.12.0` schema)
+- **Arch Linux AUR (`packaging/aur/`)**: `kaaal-file-explorer`, `kaaal-file-explorer-bin`, and `kaaal-file-explorer-git` `PKGBUILD` + `.SRCINFO` updated for `2.4.0`
+- **Flathub (`packaging/flathub/`)**: `io.github.kaal581993.KaalFileExplorer.yml` + `metainfo.xml` ready for `2.4.0`
 - **Rust (`crates.io` metadata configured)**:
   ```bash
   cargo install --git https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git kaaal-file-explorer
@@ -288,7 +332,7 @@ kaaal-file-explorer --no-sharing --debug
 - **Arch Linux / Garuda / Manjaro**: Native Qt 6 Wayland, `[kaal]` pacman repo, Flatpak + `.desktop` uninstaller, `ntfs-3g` / `udisks2` / Btrfs CoW reflinks.
 - **Ubuntu / Debian & Fedora**: Native Qt 6 Wayland/X11, `apt`/`dnf`/Flatpak support.
 - **macOS & Windows**: Cross-OS backend (`diskutil` / Win32 volume APIs, Homebrew tap & Scoop bucket).
-- **Unit Tests**: `cargo test --lib` (`12 passed, 0 failed`) validates greedy CoW/sparse copy + identical-sync TBW skip, multi-threaded `.tar.zst` & adaptive `.zip` roundtrips, min-heap top-$K$ large-file scanner, `write_if_changed`, KDE presets/service scanner, metadata mapping, Studio `.xlsx`/`.docx`/`.odt`/`.pptx`/Markdown/Image roundtrips.
+- **Unit Tests**: `cargo test --lib` (`18 passed, 0 failed`) validates greedy CoW/sparse copy + identical-sync TBW skip, multi-threaded `.tar.zst` & adaptive `.zip` roundtrips, min-heap top-$K$ large-file scanner, `write_if_changed`, KDE presets/service scanner, metadata mapping, keyboard/updater settings, noise cancellation & Studio `.xlsx`/`.docx`/`.odt`/`.pptx`/Markdown/Image roundtrips.
 - **QML Lint**: All QML components validated cleanly via `/usr/bin/qmllint qml/*.qml`.
 - **Wayland Operational Capture**: All 21 screenshots and live continuous `docs/videos/workflow.mp4` (`1280×846 @ 30fps`) captured directly on KDE Plasma Wayland (`WAYLAND_DISPLAY=wayland-1`).
 

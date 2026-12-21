@@ -1,0 +1,35 @@
+name: Update Release Download Counter
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  release:
+    types: [published, edited, released]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-downloads:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync GitHub Release download counters
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/update_download_stats.py
+
+      - name: Commit updated download counter if changed
+        run: |
+          if git diff --quiet README.md docs/download-stats.json; then
+            echo "Download counts unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md docs/download-stats.json
+          git commit -m "chore(stats): update live release download counter [skip ci]"
+          git push

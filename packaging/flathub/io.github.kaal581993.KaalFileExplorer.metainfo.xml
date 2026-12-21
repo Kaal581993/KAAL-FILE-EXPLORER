@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kaal581993.KaalFileExplorer</id>
+  <name>KaaL File Explorer</name>
+  <summary>Rust + Qt 6/QML File Explorer with Low-TBW I/O, Noise Cancel Studio &amp; OBS Capture</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer id="io.github.kaal581993">
+    <name>Viral Prajapati</name>
+  </developer>
+  <description>
+    <p>
+      KaaL File Explorer is a cross-platform, Wayland-native file manager built with Rust and Qt 6/QML.
+      It combines a Greedy Low-TBW High-Throughput I/O Engine (CoW reflink copy, solid .tar.zst, entropy-adaptive .zip)
+      with Dolphin-inspired dual-pane split view, inspector, terminal drawer, drives/NTFS recovery,
+      customizable keyboard controls, background auto-updater, encrypted LAN Airdrop, and an All-in-One Studio
+      with Audio/Video Noise Cancellation, Audacity-grade DSP, nonlinear video editing, and OBS-style capture.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.kaal581993.KaalFileExplorer.desktop</launchable>
+  <url type="homepage">https://kaal581993.github.io/KAAL-FILE-EXPLORER/</url>
+  <url type="bugtracker">https://github.com/Kaal581993/KAAL-FILE-EXPLORER/issues</url>
+  <url type="vcs-browser">https://github.com/Kaal581993/KAAL-FILE-EXPLORER</url>
+  <categories>
+    <category>Utility</category>
+    <category>FileManager</category>
+    <category>System</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main Workspace with Command Ribbon, Drives Sidebar and Ratings</caption>
+      <image>https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Dual-Pane Split View, SHA-256 Inspector and Embedded Terminal</caption>
+      <image>https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/split-inspector-terminal.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Drives, USB/SD and NTFS Auto-Recovery Manager</caption>
+      <image>https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/drives-manager.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="2.4.0" date="2026-12-17">
+      <description>
+        <p>Added Audio &amp; Video Noise Cancellation (FFT/NLM/Hybrid), Audacity-style Audio Studio, Nonlinear Video Editor, OBS Studio Capture &amp; Audio Mixer, and wrapped dialog layouts.</p>
+      </description>
+    </release>
+    <release version="2.3.0" date="2026-12-16">
+      <description>
+        <p>Added full standard file explorer keyboard controls, Preferences Key Bindings Configurator, and SHA-256-verified Auto-Updater &amp; background daemon.</p>
+      </description>
+    </release>
+    <release version="2.2.1" date="2026-12-15">
+      <description>
+        <p>Fixed headless ghost processes, eliminated /proc stat FD leak, fixed QML shutdown drop order, and corrected systemd user unit.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1" />
+</component>

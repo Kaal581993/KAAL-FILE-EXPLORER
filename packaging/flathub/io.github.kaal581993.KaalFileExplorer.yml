@@ -1,0 +1,41 @@
+app-id: io.github.kaal581993.KaalFileExplorer
+runtime: org.kde.Platform
+runtime-version: '6.8'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: kaaal-file-explorer
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=all
+  - --filesystem=host
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.UDisks2
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/kaaal-file-explorer/cargo
+
+modules:
+  - name: kaaal-file-explorer
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --bin kaaal-file-explorer
+      - install -Dm755 target/release/kaaal-file-explorer /app/bin/kaaal-file-explorer-bin
+      - install -Dm755 kaaal-file-explorer.sh /app/bin/kaaal-file-explorer
+      - install -dm755 /app/share/kaaal-file-explorer/qml
+      - cp -r qml/* /app/share/kaaal-file-explorer/qml/
+      - install -Dm644 data/kaaal-file-explorer.desktop.in /app/share/applications/io.github.kaal581993.KaalFileExplorer.desktop
+      - sed -i 's|Exec=kaaal-file-explorer|Exec=/app/bin/kaaal-file-explorer|g; s|Icon=kaaal-file-explorer|Icon=io.github.kaal581993.KaalFileExplorer|g' /app/share/applications/io.github.kaal581993.KaalFileExplorer.desktop
+      - install -Dm644 data/icons/hicolor/scalable/apps/kaaal-file-explorer.svg /app/share/icons/hicolor/scalable/apps/io.github.kaal581993.KaalFileExplorer.svg
+      - install -Dm644 packaging/flathub/io.github.kaal581993.KaalFileExplorer.metainfo.xml /app/share/metainfo/io.github.kaal581993.KaalFileExplorer.metainfo.xml
+    sources:
+      - type: git
+        url: https://github.com/Kaal581993/KAAL-FILE-EXPLORER.git
+        tag: v2.4.0

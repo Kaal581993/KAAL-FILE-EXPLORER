@@ -1,0 +1,50 @@
+# Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
+pkgname=kaaal-file-explorer
+pkgver=2.4.0
+pkgrel=1
+pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Audio/Video Noise Cancellation, OBS Studio Capture, Auto-Updater & All-in-One Studio"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Kaal581993/KAAL-FILE-EXPLORER"
+license=('MIT' 'Apache-2.0')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-multimedia' 'ffmpeg' 'poppler' 'openssl' 'systemd-libs')
+makedepends=('cargo' 'rust' 'cmake' 'ninja' 'pkgconf')
+optdepends=('udisks2: One-click USB/SD/HDD mount, unmount & ISO loop support'
+            'ntfs-3g: NTFS dirty-bit recovery (ntfsfix) & FUSE read/write access'
+            'github-cli: Auto GitHub CLI sign-in & GitHub workflow integration'
+            'qt6-multimedia-ffmpeg: FFmpeg multimedia backend'
+            'qt6-webengine: Extended web/document codecs'
+            'libreoffice-fresh: Legacy .doc/.xls/.ppt conversion')
+conflicts=('kaaal-file-explorer-bin' 'kaaal-file-explorer-git')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "${srcdir}/KAAL-FILE-EXPLORER-${pkgver}"
+    export CARGO_HOME="${srcdir}/cargo"
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "${srcdir}/KAAL-FILE-EXPLORER-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_HOME="${srcdir}/cargo"
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release --bin kaaal-file-explorer
+}
+
+package() {
+    cd "${srcdir}/KAAL-FILE-EXPLORER-${pkgver}"
+    install -Dm755 "target/release/kaaal-file-explorer" "${pkgdir}/usr/bin/kaaal-file-explorer-bin"
+    install -Dm755 "kaaal-file-explorer.sh" "${pkgdir}/usr/bin/kaaal-file-explorer"
+
+    install -dm755 "${pkgdir}/usr/share/kaaal-file-explorer/qml"
+    cp -a qml/. "${pkgdir}/usr/share/kaaal-file-explorer/qml/"
+
+    install -Dm644 "data/kaaal-file-explorer.desktop.in" "${pkgdir}/usr/share/applications/kaaal-file-explorer.desktop"
+    sed -i 's|Exec=kaaal-file-explorer|Exec=/usr/bin/kaaal-file-explorer|g' "${pkgdir}/usr/share/applications/kaaal-file-explorer.desktop"
+
+    install -dm755 "${pkgdir}/usr/share/icons/hicolor"
+    cp -a data/icons/hicolor/. "${pkgdir}/usr/share/icons/hicolor/"
+
+    install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

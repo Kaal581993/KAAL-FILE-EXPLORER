@@ -1,0 +1,60 @@
+{
+  "repository": "Kaal581993/KAAL-FILE-EXPLORER",
+  "latest_tag": "v2.4.0",
+  "latest_published_at": "2026-12-17T08:00:54Z",
+  "latest_release_downloads": 27,
+  "total_downloads": 135,
+  "release_count": 8,
+  "updated_at": "2026-12-21T16:38:07Z",
+  "latest_assets": [
+    {
+      "name": "kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst",
+      "platform": "Arch Linux / Garuda / Manjaro",
+      "downloads": 1,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-1-x86_64.pkg.tar.zst",
+      "size": 3699229
+    },
+    {
+      "name": "kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz",
+      "platform": "Linux (Portable .tar.gz)",
+      "downloads": 6,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz",
+      "size": 3741952
+    },
+    {
+      "name": "kaaal-file-explorer-2.4.0-macos-arm64.dmg",
+      "platform": "macOS (Apple Silicon .dmg)",
+      "downloads": 2,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-macos-arm64.dmg",
+      "size": 94128921
+    },
+    {
+      "name": "kaaal-file-explorer-2.4.0-windows-x86_64.zip",
+      "platform": "Windows (x86_64 Portable .zip)",
+      "downloads": 5,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-windows-x86_64.zip",
+      "size": 54835137
+    },
+    {
+      "name": "kaaal-file-explorer-2.4.0-x86_64.AppImage",
+      "platform": "Linux (x86_64 AppImage)",
+      "downloads": 4,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-x86_64.AppImage",
+      "size": 55257592
+    },
+    {
+      "name": "kaaal-file-explorer_2.4.0_amd64.deb",
+      "platform": "Ubuntu / Debian (.deb)",
+      "downloads": 2,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer_2.4.0_amd64.deb",
+      "size": 3041010
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "platform": "Checksums (SHA-256)",
+      "downloads": 7,
+      "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/SHA256SUMS.txt",
+      "size": 654
+    }
+  ]
+}

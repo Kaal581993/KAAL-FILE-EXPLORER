@@ -1,6 +1,6 @@
 # Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 pkgname=kaaal-file-explorer-bin
-pkgver=2.2.0
+pkgver=2.4.0
 pkgrel=1
 pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, LAN Airdrop & All-in-One Studio"
 arch=('x86_64')
@@ -18,7 +18,7 @@ conflicts=('kaaal-file-explorer' 'kaaal-file-explorer-git')
 options=('!strip' '!debug')
 source=("${pkgname}-${pkgver}.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v${pkgver}/kaaal-file-explorer-${pkgver}-linux-x86_64.tar.gz"
         "${pkgname}-${pkgver}-LICENSE::https://raw.githubusercontent.com/Kaal581993/KAAL-FILE-EXPLORER/v${pkgver}/LICENSE")
-sha256sums=('6786ba13e9ce5a40aef15d62ef1a07394e70628aa911d88a66f5ad1651784c8d'
+sha256sums=('6046581c606c070e3bcf2ae04d43eb5535074d4bc20c59588566b949b968e773'
             '7ab78812b00d84ec3d6cfa56a168ea1a455be84c9a2e87229a43adae9ed62ac4')
 
 package() {
