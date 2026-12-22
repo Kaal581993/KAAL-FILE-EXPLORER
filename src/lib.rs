@@ -1,5 +1,6 @@
 // Library root - exports for FFI
 
+pub mod booster;
 pub mod core;
 pub mod fs;
 pub mod network;
@@ -367,5 +368,141 @@ mod tests {
             before,
             after
         );
+    }
+
+    #[test]
+    fn test_booster_dsl_and_predicates() {
+        let q_pdf = booster::dsl::compile_query("pdf >10mb", "auto");
+        assert_eq!(q_pdf.mode, booster::dsl::BoosterMode::Search);
+        assert_eq!(q_pdf.extensions, vec!["pdf"]);
+        let now = booster::dsl::now_epoch_secs();
+        assert!(q_pdf.matches("report.pdf", "pdf", false, false, 12 * 1024 * 1024, now, now));
+        assert!(!q_pdf.matches("small.pdf", "pdf", false, false, 1024, now, now));
+        assert!(!q_pdf.matches("report.txt", "txt", false, false, 20 * 1024 * 1024, now, now));
+
+        let q_rust = booster::dsl::compile_query("rust modified:today", "auto");
+        assert_eq!(q_rust.extensions, vec!["rs"]);
+        assert!(q_rust.matches("main.rs", "rs", false, false, 100, now, now));
+        assert!(!q_rust.matches("main.rs", "rs", false, false, 100, 0, now));
+
+        let q_empty = booster::dsl::compile_query("empty folders", "auto");
+        assert!(q_empty.matches("tmp", "", true, true, 0, now, now));
+        assert!(!q_empty.matches("src", "", true, false, 0, now, now));
+        assert!(!q_empty.matches("zero.txt", "txt", false, false, 0, now, now));
+
+        assert_eq!(
+            booster::dsl::compile_query("dup", "auto").mode,
+            booster::dsl::BoosterMode::Duplicates
+        );
+        assert_eq!(
+            booster::dsl::compile_query("cache", "auto").mode,
+            booster::dsl::BoosterMode::Caches
+        );
+        assert_eq!(
+            booster::dsl::compile_query(">split", "auto").mode,
+            booster::dsl::BoosterMode::Commands
+        );
+    }
+
+    #[test]
+    fn test_booster_duplicates_caches_and_organize_undo() {
+        let base = unique_temp_dir("kaal_booster_test");
+        std::fs::create_dir_all(base.join("sub")).unwrap();
+
+        // Two >4KB files with IDENTICAL 4KB headers and IDENTICAL tails (true duplicate)
+        let mut payload_a = vec![b'A'; 8192];
+        payload_a[5000] = b'X';
+        // One >4KB file with IDENTICAL 4KB header and DIFFERENT tail (must NOT match Stage 3!)
+        let mut payload_b = vec![b'A'; 8192];
+        payload_b[5000] = b'Y';
+
+        std::fs::write(base.join("dup1.bin"), &payload_a).unwrap();
+        std::fs::write(base.join("sub/dup2.bin"), &payload_a).unwrap();
+        std::fs::write(base.join("same_head_diff_tail.bin"), &payload_b).unwrap();
+
+        // Cache folder with nested node_modules (must NOT double count)
+        let nm = base.join("node_modules");
+        std::fs::create_dir_all(nm.join("pkg/node_modules")).unwrap();
+        std::fs::write(nm.join("a.js"), vec![1u8; 4096]).unwrap();
+        std::fs::write(nm.join("pkg/node_modules/b.js"), vec![2u8; 4096]).unwrap();
+
+        let engine = booster::BoosterEngine::new();
+        let gen = engine.submit_query(
+            base.clone(),
+            "dup".to_string(),
+            "duplicates".to_string(),
+            String::new(),
+            String::new(),
+        );
+        // Wait briefly for worker thread
+        let mut dup_snap = None;
+        for _ in 0..100 {
+            if let Some(s) = engine.take_ready_snapshot() {
+                dup_snap = Some(s);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let dup_snap = dup_snap.expect("duplicate scan snapshot");
+        assert_eq!(dup_snap.generation, gen);
+        assert_eq!(dup_snap.rows.len(), 2, "only exact XXH3 duplicates should match");
+        assert!(dup_snap.rows.iter().all(|r| r.title != "same_head_diff_tail.bin"));
+
+        // Cache scan
+        let q_cache = booster::dsl::compile_query("cache", "caches");
+        let gen_cache = engine.submit_query(
+            base.clone(),
+            "cache".to_string(),
+            "caches".to_string(),
+            String::new(),
+            String::new(),
+        );
+        let _ = (q_cache, gen_cache);
+        let mut cache_snap = None;
+        for _ in 0..100 {
+            if let Some(s) = engine.take_ready_snapshot() {
+                cache_snap = Some(s);
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let cache_snap = cache_snap.expect("cache scan snapshot");
+        assert_eq!(cache_snap.rows.len(), 1, "nested node_modules must not double-count");
+        assert_eq!(cache_snap.rows[0].size_bytes, 8192);
+
+        // Organize by extension + conflict safety + undo
+        let org_dir = base.join("messy");
+        std::fs::create_dir_all(org_dir.join("Documents")).unwrap();
+        std::fs::write(org_dir.join("a.pdf"), b"pdf").unwrap();
+        std::fs::write(org_dir.join("Documents/b.pdf"), b"existing").unwrap();
+        std::fs::write(org_dir.join("b.pdf"), b"conflict").unwrap();
+        let plan = booster::organize::build_organize_plan(
+            &org_dir,
+            &booster::organize::OrganizeRule::ByExtension,
+        )
+        .unwrap();
+        assert_eq!(plan.len(), 2);
+        assert_eq!(plan.iter().filter(|p| p.conflict).count(), 1);
+        let (applied, skipped, undo_pairs, _) = booster::organize::apply_organize_plan(&plan);
+        assert_eq!(applied, 1);
+        assert_eq!(skipped, 1);
+        assert!(org_dir.join("Documents/a.pdf").is_file());
+        assert!(org_dir.join("b.pdf").is_file());
+        let (restored, _) = booster::organize::undo_organize_plan(&undo_pairs);
+        assert_eq!(restored, 1);
+        assert!(org_dir.join("a.pdf").is_file());
+
+        // Instant cancellation check
+        let _ = engine.submit_query(
+            base.clone(),
+            "pdf".to_string(),
+            "search".to_string(),
+            String::new(),
+            String::new(),
+        );
+        engine.cancel();
+        assert!(!engine.is_scanning());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

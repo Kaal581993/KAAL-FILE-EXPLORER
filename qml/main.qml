@@ -72,7 +72,7 @@ ApplicationWindow {
             && !drivesManagerDialog.opened && !fileSearchDialog.opened && !cacheCleanerDialog.opened
             && !largeFilesDialog.opened && !appUninstallerDialog.opened
             && !downloadServicesDialog.opened && !toolbarConfigDialog.opened
-            && !confirmDeleteDialog.opened
+            && !confirmDeleteDialog.opened && !boosterPalette.opened
     }
 
     function canRunViewShortcut() {
@@ -160,7 +160,8 @@ ApplicationWindow {
             [kb("toggle_inspector", "F11"), qsTr("Inspector / Properties Panel")],
             [kb("toggle_terminal", "Shift+F4") + " / " + kb("open_external_terminal", "F4"), qsTr("Embedded / External Terminal")],
             [kb("toggle_sidebar", "Ctrl+B") + " / " + kb("toggle_sharing", "Ctrl+Shift+P"), qsTr("Toggle Sidebar / LAN Airdrop")],
-            [kb("open_studio", "F12") + " / " + kb("open_preferences", "Ctrl+,"), qsTr("All-in-One Studio / Preferences")]
+            [kb("open_studio", "F12") + " / " + kb("open_preferences", "Ctrl+,"), qsTr("All-in-One Studio / Preferences")],
+            [kb("open_booster", "Ctrl+K"), qsTr("Booster Command Palette (DSL Search, Dup/Cache Cleaner, Auto-Organize)")]
         ]
         var lines = []
         for (var i = 0; i < rows.length; i++) {
@@ -420,6 +421,7 @@ ApplicationWindow {
     Shortcut { sequence: root.kb("toggle_sharing", "Ctrl+Shift+P"); enabled: root.noModalDialogOpen(); onActivated: root.sharingPanelVisible = !root.sharingPanelVisible }
     Shortcut { sequence: root.kb("open_preferences", "Ctrl+,"); enabled: root.noModalDialogOpen(); onActivated: preferencesDialog.open() }
     Shortcut { sequence: root.kb("open_studio", "F12"); enabled: root.noModalDialogOpen(); onActivated: { if (root.selectedFiles.length > 0) root.openStudioFile(root.selectedFiles[0]); else root.openStudioFile("") } }
+    Shortcut { sequence: root.kb("open_booster", "Ctrl+K"); enabled: root.noModalDialogOpen(); onActivated: boosterPalette.open("auto") }
 
     // Custom Title Bar only on non-Wayland platforms
     TitleBar {
@@ -1572,6 +1574,20 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 text: qsTr("Universal Cross-Platform File Explorer & Utility Suite\n• HDD / NVMe / USB / SD Mount, Unmount, Eject & NTFS Auto-Recovery\n• Multi-Select Checkboxes, 5-Star Ratings, Item Counts & Created/Modified/Edited Details\n• KDE Color Schemes (.colors), Live Folder Color & Theme Editor\n• Windows Explorer Command Ribbon Expander, Dual-Pane Toolbar Builder & Profiles\n• KDE Service Menus & Plugins Store, Encrypted LAN Airdrop & All-in-One Studio (Audio/Video Noise Cancel + OBS Capture)")
             }
+        }
+    }
+
+    BoosterPalette {
+        id: boosterPalette
+        theme: themeHelper
+        onActionRequested: function(actionId, itemPath) {
+            if (actionId === "action:split_view") root.splitViewEnabled = !root.splitViewEnabled
+            else if (actionId === "action:inspector") root.inspectorVisible = !root.inspectorVisible
+            else if (actionId === "action:terminal") root.terminalVisible = !root.terminalVisible
+            else if (actionId === "action:drives") drivesManagerDialog.open()
+            else if (actionId === "action:studio") root.openStudioFile(root.selectedFiles.length > 0 ? root.selectedFiles[0] : "")
+            else if (actionId === "action:preferences") preferencesDialog.open()
+            else if (actionId === "open" && itemPath && itemPath.length > 0) appBridge.open_item(itemPath)
         }
     }
 }

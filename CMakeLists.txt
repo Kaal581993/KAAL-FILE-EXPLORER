@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(kaaal-file-explorer
-    VERSION 2.4.0
+    VERSION 2.5.0
     LANGUAGES CXX
     DESCRIPTION "Universal Linux File Explorer with LAN Airdrop"
 )
@@ -107,6 +107,7 @@ qt6_add_qml_module(kaaal_qml
         qml/DownloadServicesDialog.qml
         qml/ThemeEditorDialog.qml
         qml/GitHubDialog.qml
+        qml/BoosterPalette.qml
     RESOURCES
         qml/icons/app-icon.svg
         qml/icons/application-pdf.svg

@@ -3,6 +3,7 @@
 //!
 //! Uses qmetaobject 0.2 for Qt6/QML integration on Wayland, X11, macOS & Windows.
 
+mod booster;
 mod core;
 mod fs;
 mod network;
@@ -59,6 +60,7 @@ qrc!(qml_resources,
         "DownloadServicesDialog.qml",
         "ThemeEditorDialog.qml",
         "GitHubDialog.qml",
+        "BoosterPalette.qml",
         "icons/app-icon.svg",
         "icons/application-pdf.svg",
         "icons/application-x-executable.svg",
@@ -287,6 +289,22 @@ pub struct SearchListItem {
     pub icon: QString,
 }
 
+#[allow(non_snake_case)]
+#[derive(SimpleListItem, Default, Clone)]
+pub struct BoosterListItem {
+    pub kind: QString,
+    pub badge: QString,
+    pub title: QString,
+    pub subtitle: QString,
+    pub path: QString,
+    pub targetPath: QString,
+    pub sizeText: QString,
+    pub actionId: QString,
+    pub groupLabel: QString,
+    pub sizeBytes: i64,
+    pub isConflict: bool,
+}
+
 #[derive(Deserialize)]
 struct PreferencesUpdate {
     theme_mode: Option<String>,
@@ -431,6 +449,12 @@ struct AppBridge {
     obs_status_text: qt_property!(QString; NOTIFY obs_changed),
     obs_last_output: qt_property!(QString; NOTIFY obs_changed),
     obs_elapsed_secs: qt_property!(i32; NOTIFY obs_changed),
+    booster_scanning: qt_property!(bool; NOTIFY booster_changed),
+    booster_status_text: qt_property!(QString; NOTIFY booster_changed),
+    booster_query_summary: qt_property!(QString; NOTIFY booster_changed),
+    booster_has_plan: qt_property!(bool; NOTIFY booster_changed),
+    booster_plan_count: qt_property!(i32; NOTIFY booster_changed),
+    booster_can_undo: qt_property!(bool; NOTIFY booster_changed),
 
     // Tool summary counters
     cache_total_text: qt_property!(QString; NOTIFY tools_changed),
@@ -468,6 +492,7 @@ struct AppBridge {
     keybindings_changed: qt_signal!(),
     update_changed: qt_signal!(),
     obs_changed: qt_signal!(),
+    booster_changed: qt_signal!(),
 
     navigate_to: qt_method!(
         fn navigate_to(&mut self, path: QString) {
@@ -3157,6 +3182,151 @@ struct AppBridge {
     cache_model: Option<Rc<RefCell<SimpleListModel<CacheListItem>>>>,
     large_files_model: Option<Rc<RefCell<SimpleListModel<LargeFileListItem>>>>,
     apps_model: Option<Rc<RefCell<SimpleListModel<AppListItem>>>>,
+    run_booster_query: qt_method!(
+        fn run_booster_query(
+            &mut self,
+            raw_query: QString,
+            explicit_mode: QString,
+            regex_pattern: QString,
+            regex_replacement: QString,
+        ) {
+            let root = PathBuf::from(self.current_path.to_string());
+            let q = raw_query.to_string();
+            let mode = explicit_mode.to_string();
+            let rp = regex_pattern.to_string();
+            let rr = regex_replacement.to_string();
+            let compiled = booster::dsl::compile_query(&q, &mode);
+            self.booster_query_summary = compiled.summary.into();
+            self.booster_scanning = true;
+            if let Some(engine) = &self.booster_engine {
+                engine.submit_query(root, q, mode, rp, rr);
+                self.booster_can_undo = engine.can_undo();
+            }
+            self.booster_changed();
+        }
+    ),
+
+    poll_booster_state: qt_method!(
+        fn poll_booster_state(&mut self) {
+            let (snapshot, still_scanning, can_undo) = match &self.booster_engine {
+                Some(engine) => (
+                    engine.take_ready_snapshot(),
+                    engine.is_scanning(),
+                    engine.can_undo(),
+                ),
+                None => (None, false, false),
+            };
+            let mut changed = false;
+            if let Some(snap) = snapshot {
+                let mapped: Vec<BoosterListItem> = snap
+                    .rows
+                    .iter()
+                    .map(|r| BoosterListItem {
+                        kind: r.kind.clone().into(),
+                        badge: r.badge.clone().into(),
+                        title: r.title.clone().into(),
+                        subtitle: r.subtitle.clone().into(),
+                        path: r.path.clone().into(),
+                        targetPath: r.target_path.clone().into(),
+                        sizeText: r.size_text.clone().into(),
+                        actionId: r.action_id.clone().into(),
+                        groupLabel: r.group_label.clone().into(),
+                        sizeBytes: r.size_bytes,
+                        isConflict: r.is_conflict,
+                    })
+                    .collect();
+                if let Some(model) = &self.booster_model {
+                    model.borrow_mut().reset_data(mapped);
+                }
+                self.booster_rows = snap.rows;
+                self.booster_query_summary = snap.query_summary.into();
+                self.booster_status_text = snap.status_text.into();
+                self.booster_has_plan = snap.has_applyable_plan;
+                self.booster_plan_count = snap.plan_count as i32;
+                changed = true;
+            }
+            if self.booster_scanning != still_scanning {
+                self.booster_scanning = still_scanning;
+                changed = true;
+            }
+            if self.booster_can_undo != can_undo {
+                self.booster_can_undo = can_undo;
+                changed = true;
+            }
+            if changed {
+                self.booster_changed();
+            }
+        }
+    ),
+
+    cancel_booster_scan: qt_method!(
+        fn cancel_booster_scan(&mut self) {
+            if let Some(engine) = &self.booster_engine {
+                engine.cancel();
+            }
+            if self.booster_scanning {
+                self.booster_scanning = false;
+                self.booster_changed();
+            }
+        }
+    ),
+
+    apply_booster_plan: qt_method!(
+        fn apply_booster_plan(&mut self) -> QString {
+            let msg = match &self.booster_engine {
+                Some(engine) => {
+                    let m = engine.apply_last_plan();
+                    self.booster_can_undo = engine.can_undo();
+                    m
+                }
+                None => "Booster unavailable".to_string(),
+            };
+            self.booster_has_plan = false;
+            self.booster_plan_count = 0;
+            self.booster_status_text = msg.clone().into();
+            self.booster_changed();
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    undo_booster_plan: qt_method!(
+        fn undo_booster_plan(&mut self) -> QString {
+            let msg = match &self.booster_engine {
+                Some(engine) => {
+                    let m = engine.undo_last_plan();
+                    self.booster_can_undo = engine.can_undo();
+                    m
+                }
+                None => "Booster unavailable".to_string(),
+            };
+            self.booster_status_text = msg.clone().into();
+            self.booster_changed();
+            self.refresh();
+            msg.into()
+        }
+    ),
+
+    get_booster_item_action: qt_method!(
+        fn get_booster_item_action(&self, idx: i32) -> QString {
+            self.booster_rows
+                .get(idx as usize)
+                .map(|r| r.action_id.clone())
+                .unwrap_or_default()
+                .into()
+        }
+    ),
+
+    get_booster_item_path: qt_method!(
+        fn get_booster_item_path(&self, idx: i32) -> QString {
+            self.booster_rows
+                .get(idx as usize)
+                .map(|r| r.path.clone())
+                .unwrap_or_default()
+                .into()
+        }
+    ),
+
     search_model: Option<Rc<RefCell<SimpleListModel<SearchListItem>>>>,
     all_entries: Vec<FileListItem>,
     secondary_entries: Vec<FileListItem>,
@@ -3167,6 +3337,9 @@ struct AppBridge {
     pending_update_result: Arc<std::sync::Mutex<Option<utils::updater::UpdateCheckResult>>>,
     update_in_progress: Arc<std::sync::atomic::AtomicBool>,
     obs_session: Arc<std::sync::Mutex<studio::obs::ObsSession>>,
+    booster_model: Option<Rc<RefCell<SimpleListModel<BoosterListItem>>>>,
+    booster_engine: Option<Arc<booster::BoosterEngine>>,
+    booster_rows: Vec<booster::BoosterRow>,
 }
 
 impl AppBridge {
@@ -3783,6 +3956,8 @@ fn main() -> Result<()> {
     let large_files_model = Rc::new(RefCell::new(SimpleListModel::<LargeFileListItem>::default()));
     let apps_model = Rc::new(RefCell::new(SimpleListModel::<AppListItem>::default()));
     let search_model = Rc::new(RefCell::new(SimpleListModel::<SearchListItem>::default()));
+    let booster_model = Rc::new(RefCell::new(SimpleListModel::<BoosterListItem>::default()));
+    let booster_engine = Arc::new(booster::BoosterEngine::new());
 
     let raw_arg = args.path.or(args.target);
     let mut initial_studio_file = String::new();
@@ -3981,6 +4156,9 @@ fn main() -> Result<()> {
         large_files_model: Some(large_files_model.clone()),
         apps_model: Some(apps_model.clone()),
         search_model: Some(search_model.clone()),
+        booster_model: Some(booster_model.clone()),
+        booster_engine: Some(booster_engine.clone()),
+        booster_rows: Vec::new(),
         ..Default::default()
     });
 
@@ -4023,6 +4201,9 @@ fn main() -> Result<()> {
     });
     engine.set_object_property(QString::from("searchModel"), unsafe {
         QObjectPinned::new(&*search_model)
+    });
+    engine.set_object_property(QString::from("boosterModel"), unsafe {
+        QObjectPinned::new(&*booster_model)
     });
 
     engine.load_file(QString::from("qrc:/main.qml"));

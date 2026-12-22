@@ -68,6 +68,7 @@ Dialog {
         { id: "open_external_terminal", group: "Tools & Panels", label: qsTr("Open External Terminal") },
         { id: "toggle_sharing", group: "Tools & Panels", label: qsTr("Toggle LAN Airdrop Panel") },
         { id: "open_studio", group: "Tools & Panels", label: qsTr("Open All-in-One Studio") },
+        { id: "open_booster", group: "Tools & Panels", label: qsTr("Open Booster Command Palette") },
         { id: "open_preferences", group: "Tools & Panels", label: qsTr("Open Preferences") }
     ]
 

@@ -1,6 +1,6 @@
 [package]
 name = "kaaal-file-explorer"
-version = "2.4.0"
+version = "2.5.0"
 edition = "2021"
 description = "Cross-platform Wayland-native File Explorer, System Utility Suite & All-in-One Studio built with Rust and Qt 6/QML"
 license = "MIT OR Apache-2.0"
@@ -90,6 +90,10 @@ flate2 = "1.0"
 zip = "0.6"
 tar = "0.4"
 zstd = { version = "0.11", features = ["zstdmt"] }
+ignore = "0.4.35"
+crossbeam-channel = "0.5.17"
+regex = "1.13.2"
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 # TBW: Add more dependencies as needed
 # - thumbnails generation (ffmpeg, poppler for PDF)

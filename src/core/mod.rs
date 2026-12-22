@@ -180,6 +180,7 @@ pub fn default_key_bindings() -> BTreeMap<String, String> {
     map.insert("toggle_sharing".to_string(), "Ctrl+Shift+P".to_string());
     map.insert("open_preferences".to_string(), "Ctrl+,".to_string());
     map.insert("open_studio".to_string(), "F12".to_string());
+    map.insert("open_booster".to_string(), "Ctrl+K".to_string());
     map
 }
 
