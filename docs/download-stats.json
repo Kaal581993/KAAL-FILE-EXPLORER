@@ -2,10 +2,10 @@
   "repository": "Kaal581993/KAAL-FILE-EXPLORER",
   "latest_tag": "v2.5.0",
   "latest_published_at": "2026-12-22T05:42:50Z",
-  "latest_release_downloads": 11,
-  "total_downloads": 152,
+  "latest_release_downloads": 16,
+  "total_downloads": 162,
   "release_count": 9,
-  "updated_at": "2026-12-22T06:39:44Z",
+  "updated_at": "2026-12-22T20:14:57Z",
   "latest_assets": [
     {
       "name": "kaaal-file-explorer-2.5.0-1-x86_64.pkg.tar.zst",
@@ -17,35 +17,35 @@
     {
       "name": "kaaal-file-explorer-2.5.0-linux-x86_64.tar.gz",
       "platform": "Linux (Portable .tar.gz)",
-      "downloads": 2,
+      "downloads": 3,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-linux-x86_64.tar.gz",
       "size": 4349615
     },
     {
       "name": "kaaal-file-explorer-2.5.0-macos-arm64.dmg",
       "platform": "macOS (Apple Silicon .dmg)",
-      "downloads": 1,
+      "downloads": 2,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-macos-arm64.dmg",
       "size": 98804548
     },
     {
       "name": "kaaal-file-explorer-2.5.0-windows-x86_64.zip",
       "platform": "Windows (x86_64 Portable .zip)",
-      "downloads": 1,
+      "downloads": 2,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-windows-x86_64.zip",
       "size": 55441107
     },
     {
       "name": "kaaal-file-explorer-2.5.0-x86_64.AppImage",
       "platform": "Linux (x86_64 AppImage)",
-      "downloads": 1,
+      "downloads": 2,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-x86_64.AppImage",
       "size": 55785976
     },
     {
       "name": "kaaal-file-explorer_2.5.0_amd64.deb",
       "platform": "Ubuntu / Debian (.deb)",
-      "downloads": 1,
+      "downloads": 2,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer_2.5.0_amd64.deb",
       "size": 3501680
     },
