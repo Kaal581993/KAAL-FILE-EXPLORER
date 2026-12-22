@@ -1,6 +1,6 @@
 pkgbase = kaaal-file-explorer
 	pkgdesc = Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Audio/Video Noise Cancellation, OBS Studio Capture, Auto-Updater & All-in-One Studio
-	pkgver = 2.4.0
+	pkgver = 2.5.0
 	pkgrel = 1
 	url = https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 	arch = x86_64
@@ -28,7 +28,7 @@ pkgbase = kaaal-file-explorer
 	optdepends = libreoffice-fresh: Legacy .doc/.xls/.ppt conversion
 	conflicts = kaaal-file-explorer-bin
 	conflicts = kaaal-file-explorer-git
-	source = kaaal-file-explorer-2.4.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/archive/refs/tags/v2.4.0.tar.gz
+	source = kaaal-file-explorer-2.5.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/archive/refs/tags/v2.5.0.tar.gz
 	sha256sums = SKIP
 
 pkgname = kaaal-file-explorer

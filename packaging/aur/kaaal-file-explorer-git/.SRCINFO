@@ -1,6 +1,6 @@
 pkgbase = kaaal-file-explorer-git
 	pkgdesc = Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, LAN Airdrop & All-in-One Studio
-	pkgver = 2.4.0.r0.gd539031
+	pkgver = 2.5.0.r0.g6cd9372
 	pkgrel = 1
 	url = https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 	arch = x86_64

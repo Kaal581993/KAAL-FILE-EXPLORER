@@ -1,6 +1,6 @@
 # Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 pkgname=kaaal-file-explorer-git
-pkgver=2.4.0.r0.gd539031
+pkgver=2.5.0.r0.g6cd9372
 pkgrel=1
 pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, LAN Airdrop & All-in-One Studio"
 arch=('x86_64' 'aarch64')

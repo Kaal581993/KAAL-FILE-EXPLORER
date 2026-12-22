@@ -1,6 +1,6 @@
 # Maintainer: Viral Prajapati <viral.prajapati.nmims@gmail.com>
 pkgname=kaaal-file-explorer
-pkgver=2.4.0
+pkgver=2.5.0
 pkgrel=1
 pkgdesc="Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Audio/Video Noise Cancellation, OBS Studio Capture, Auto-Updater & All-in-One Studio"
 arch=('x86_64' 'aarch64')

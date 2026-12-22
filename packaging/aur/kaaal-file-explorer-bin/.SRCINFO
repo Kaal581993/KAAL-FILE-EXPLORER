@@ -1,6 +1,6 @@
 pkgbase = kaaal-file-explorer-bin
 	pkgdesc = Cross-platform Rust + Qt 6/QML File Explorer with Greedy Low-TBW I/O, Wayland support, Drives/NTFS Recovery, Auto GitHub Ops, KDE Themes, LAN Airdrop & All-in-One Studio
-	pkgver = 2.4.0
+	pkgver = 2.5.0
 	pkgrel = 1
 	url = https://github.com/Kaal581993/KAAL-FILE-EXPLORER
 	arch = x86_64
@@ -25,9 +25,9 @@ pkgbase = kaaal-file-explorer-bin
 	conflicts = kaaal-file-explorer-git
 	options = !strip
 	options = !debug
-	source = kaaal-file-explorer-bin-2.4.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.4.0/kaaal-file-explorer-2.4.0-linux-x86_64.tar.gz
-	source = kaaal-file-explorer-bin-2.4.0-LICENSE::https://raw.githubusercontent.com/Kaal581993/KAAL-FILE-EXPLORER/v2.4.0/LICENSE
-	sha256sums = 6046581c606c070e3bcf2ae04d43eb5535074d4bc20c59588566b949b968e773
+	source = kaaal-file-explorer-bin-2.5.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-linux-x86_64.tar.gz
+	source = kaaal-file-explorer-bin-2.5.0-LICENSE::https://raw.githubusercontent.com/Kaal581993/KAAL-FILE-EXPLORER/v2.5.0/LICENSE
+	sha256sums = f3f47e89de8198964226ca375ef69cd1412bc22fa7e606231112fc2f5957f3f8
 	sha256sums = 7ab78812b00d84ec3d6cfa56a168ea1a455be84c9a2e87229a43adae9ed62ac4
 
 pkgname = kaaal-file-explorer-bin

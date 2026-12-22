@@ -41,6 +41,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="2.5.0" date="2026-12-22">
+      <description>
+        <p>Added zero-shader Booster Command Palette (Ctrl+K) with compiled smart DSL search, 3-stage XXH3 duplicate &amp; cache folder cleaner, and safe conflict-checked auto-organize/regex batch rename preview with undo.</p>
+      </description>
+    </release>
     <release version="2.4.0" date="2026-12-17">
       <description>
         <p>Added Audio &amp; Video Noise Cancellation (FFT/NLM/Hybrid), Audacity-style Audio Studio, Nonlinear Video Editor, OBS Studio Capture &amp; Audio Mixer, and wrapped dialog layouts.</p>
