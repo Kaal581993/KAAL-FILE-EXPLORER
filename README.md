@@ -78,7 +78,14 @@
 
 ## Live Continuous Operational Walkthrough
 
-### End-to-End Real-Time Wayland Capture
+### v2.5.0 — Booster Command Palette (`Ctrl+K`) & Noise Cancel / OBS Studio
+
+![KaaL File Explorer v2.5.0 Booster & Studio Walkthrough Preview](docs/videos/booster-studio-v250-preview.webp)
+
+> **Live Wayland Capture (`v2.5.0`):** [Watch / Download `docs/videos/booster-studio-v250.mp4`](docs/videos/booster-studio-v250.mp4)
+> Showcases the zero-shader Booster Command Palette (`Ctrl+K` smart search DSL, `ignore` + `xxhash-rust` 3-stage XXH3 duplicate/cache scanner, safe auto-organize preview with Undo), Audio/Video Noise Cancellation & OBS Capture Studio (`v2.4.0`), and Preferences Key Bindings Configurator & Auto-Updater (`v2.3.0`).
+
+### v2.2.0 — End-to-End Real-Time Wayland Capture
 
 ![KaaL File Explorer Live Workflow Preview](docs/videos/workflow-preview.webp)
 
@@ -119,7 +126,17 @@ Measured live on `Garuda Linux` (`Linux 7.3.6-zen1-2-zen`, `Intel Core i7-10510U
 
 ---
 
-## Operational Screenshots (`v2.2.0`)
+## Operational Screenshots (`v2.5.0`, `v2.4.0`, `v2.3.0` & `v2.2.0`)
+
+### New in `v2.5.0` / `v2.4.0` / `v2.3.0` Screenshots
+
+| Feature | Screenshot | Highlights |
+|---|---|---|
+| **v2.5.0 — Booster Smart Search (`Ctrl+K`)** | ![Booster Command Palette Smart Search](docs/screenshots/booster-search.png) | *Zero-shader flat QML palette with zero-LLM Rust filter DSL (`"pdf >10mb"`, `"rust modified:today"`, `"empty folders"`, `>` commands).* |
+| **v2.5.0 — XXH3 Duplicates & Caches** | ![Booster Duplicates and Caches Scanner](docs/screenshots/booster-duplicates-caches.png) | *`ignore` + `xxhash-rust` 3-stage XXH3 duplicate detection and deduplicated nested cache scan (`node_modules` / `target` / `.cache`) with lock-free abort.* |
+| **v2.5.0 — Safe Auto-Organize & Batch Rename** | ![Booster Auto-Organize Preview](docs/screenshots/booster-organize.png) | *Conflict-checked rename/organize preview grouped by extension, `YYYY-MM` date, or regex with one-click Undo.* |
+| **v2.4.0 — Noise Cancel & OBS Capture Studio** | ![Studio Noise Cancellation and OBS Capture](docs/screenshots/studio-noise-cancel-obs.png) | *FFT (`afftdn`), Non-Local Means (`anlmdn`), and Hybrid audio/video noise cancellation paired with Audacity-grade DSP and OBS-style capture & mixer.* |
+| **v2.3.0 — Key Bindings & Auto-Updater** | ![Preferences Key Bindings and Auto-Updater](docs/screenshots/preferences-keybindings-updater.png) | *Preferences Key Bindings Configurator for standard keyboard navigation and SHA-256-verified GitHub Releases auto-updater (`--update-daemon`).* |
 
 ### Core Explorer, Dolphin Suite, Drives, GitHub & Customization
 
@@ -340,7 +357,7 @@ kaaal-file-explorer --no-sharing --debug
 - **macOS & Windows**: Cross-OS backend (`diskutil` / Win32 volume APIs, Homebrew tap & Scoop bucket).
 - **Unit Tests**: `cargo test --lib` (`18 passed, 0 failed`) validates greedy CoW/sparse copy + identical-sync TBW skip, multi-threaded `.tar.zst` & adaptive `.zip` roundtrips, min-heap top-$K$ large-file scanner, `write_if_changed`, KDE presets/service scanner, metadata mapping, keyboard/updater settings, noise cancellation & Studio `.xlsx`/`.docx`/`.odt`/`.pptx`/Markdown/Image roundtrips.
 - **QML Lint**: All QML components validated cleanly via `/usr/bin/qmllint qml/*.qml`.
-- **Wayland Operational Capture**: All 21 screenshots and live continuous `docs/videos/workflow.mp4` (`1280×846 @ 30fps`) captured directly on KDE Plasma Wayland (`WAYLAND_DISPLAY=wayland-1`).
+- **Wayland Operational Capture**: All screenshots and live continuous walkthroughs (`docs/videos/booster-studio-v250.mp4` and `docs/videos/workflow.mp4`, `1280×846 @ 30fps`) captured directly on KDE Plasma Wayland (`WAYLAND_DISPLAY=wayland-1`).
 
 ## License
 

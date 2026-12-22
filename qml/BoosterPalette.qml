@@ -23,11 +23,14 @@ Item {
         NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
     }
 
-    function open(initialMode) {
+    function open(initialMode, initialQuery) {
         if (initialMode && initialMode.length > 0) {
             activeMode = initialMode
         } else {
             activeMode = "auto"
+        }
+        if (initialQuery !== undefined && initialQuery !== null) {
+            queryInput.text = initialQuery
         }
         selectedIndex = 0
         opened = true

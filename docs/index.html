@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KaaL File Explorer v2.5.0 — Rust + Qt 6/QML File Manager, Noise Cancel Audio/Video Studio &amp; OBS Capture</title>
-  <meta name="description" content="KaaL File Explorer (v2.5.0) is a fast native Rust + Qt 6/QML file explorer featuring a Greedy Low-TBW High-Throughput Engine (CoW reflink copy, solid .tar.zst, adaptive .zip), standard keyboard controls &amp; keybindings configurator, SHA-256 auto-updater daemon, Audio/Video Noise Cancellation, OBS Studio capture &amp; mixer, Drives/NTFS recovery, and LAN Airdrop.">
-  <meta name="keywords" content="KaaL File Explorer, Rust file manager, Qt6 QML file explorer, Wayland file manager, Dolphin alternative, Double Commander alternative, CoW reflink copy, low TBW, audio noise cancellation, OBS Studio capture, NTFS recovery, KDE themes, LAN Airdrop, AppImage, Arch Linux pacman">
+  <title>KaaL File Explorer v2.5.0 — Booster Command Palette, Noise Cancel Studio &amp; Rust/Qt 6 File Manager</title>
+  <meta name="description" content="KaaL File Explorer (v2.5.0) is a fast native Rust + Qt 6/QML file explorer featuring the zero-shader Booster Command Palette (Ctrl+K smart search DSL, ignore + XXH3 3-stage duplicate/cache scanner &amp; auto-organize), Noise Cancellation &amp; OBS Studio capture (v2.4.0), Key Bindings Configurator &amp; SHA-256 auto-updater daemon (v2.3.0), Greedy Low-TBW CoW copy, Drives/NTFS recovery, and LAN Airdrop.">
+  <meta name="keywords" content="KaaL File Explorer, Rust file manager, Qt6 QML file explorer, Wayland file manager, Dolphin alternative, Double Commander alternative, Booster Command Palette, XXH3 duplicate finder, cache cleaner, CoW reflink copy, low TBW, audio noise cancellation, OBS Studio capture, keybindings configurator, auto-updater, NTFS recovery, KDE themes, LAN Airdrop, AppImage, Arch Linux pacman">
   <link rel="canonical" href="https://kaal581993.github.io/KAAL-FILE-EXPLORER/">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
   <!-- Open Graph / Social Previews -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="KaaL File Explorer v2.5.0 — Rust + Qt 6/QML File Manager &amp; Media Studio">
-  <meta property="og:description" content="Zero-TBW CoW copy (1,311 MB/s), 50k files in 1.91s, full keyboard controls, auto-updater daemon, Audio/Video Noise Cancellation &amp; OBS Studio capture.">
+  <meta property="og:title" content="KaaL File Explorer v2.5.0 — Booster Command Palette (Ctrl+K), Noise Cancel Studio &amp; Rust/Qt 6 File Manager">
+  <meta property="og:description" content="Zero-shader Booster Command Palette (Ctrl+K, XXH3 duplicate &amp; cache scanner, safe auto-organize), Noise Cancellation &amp; OBS Capture Studio, Key Bindings &amp; Auto-Updater, Zero-TBW CoW copy (1,311 MB/s), and 50k files in 1.91s.">
   <meta property="og:url" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/">
-  <meta property="og:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png">
+  <meta property="og:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/booster-search.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="KaaL File Explorer v2.5.0 — Rust + Qt 6/QML File Manager">
-  <meta name="twitter:description" content="Native Wayland file manager with Greedy Low-TBW I/O, Audio/Video Noise Cancellation, OBS Studio capture, auto-updater, Drives/NTFS recovery &amp; LAN Airdrop.">
-  <meta name="twitter:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png">
+  <meta name="twitter:title" content="KaaL File Explorer v2.5.0 — Booster Command Palette &amp; Rust/Qt 6 File Manager">
+  <meta name="twitter:description" content="Zero-shader Ctrl+K Booster Command Palette (XXH3 duplicates/caches/auto-organize), Noise Cancel + OBS Capture Studio, Key Bindings &amp; Auto-Updater, and Greedy Low-TBW I/O.">
+  <meta name="twitter:image" content="https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/booster-search.png">
 
   <!-- Structured Data for Search Crawlers -->
   <script type="application/ld+json">
@@ -40,8 +40,21 @@
     ],
     "codeRepository": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER",
     "programmingLanguage": ["Rust", "QML", "C++"],
-    "screenshot": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png",
-    "description": "Cross-platform Wayland-native File Explorer with Greedy Low-TBW I/O Engine, standard keyboard controls & keybindings configurator, SHA-256 auto-updater daemon, Audio/Video Noise Cancellation, OBS Studio capture & mixer, Drives & NTFS Recovery, Auto GitHub Ops, KDE themes & LAN Airdrop."
+    "screenshot": [
+      "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/booster-search.png",
+      "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/studio-noise-cancel-obs.png",
+      "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/preferences-keybindings-updater.png",
+      "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/main-window.png"
+    ],
+    "video": {
+      "@type": "VideoObject",
+      "name": "KaaL File Explorer v2.5.0 — Booster Command Palette & Noise Cancel/OBS Studio Walkthrough",
+      "description": "Live Wayland operational walkthrough of the v2.5.0 zero-shader Booster Command Palette (Ctrl+K smart search DSL, XXH3 3-stage duplicates/cache scan, safe auto-organize), v2.4.0 Audio/Video Noise Cancellation & OBS Capture Studio, and v2.3.0 Key Bindings & Auto-Updater.",
+      "thumbnailUrl": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/booster-search.png",
+      "contentUrl": "https://kaal581993.github.io/KAAL-FILE-EXPLORER/videos/booster-studio-v250.mp4",
+      "uploadDate": "2026-12-22"
+    },
+    "description": "Cross-platform Wayland-native File Explorer featuring the v2.5.0 zero-shader Booster Command Palette (Ctrl+K, ignore + XXH3 3-stage duplicates/caches & safe auto-organize), v2.4.0 Audio/Video Noise Cancellation & OBS Studio capture, v2.3.0 Key Bindings Configurator & SHA-256 auto-updater daemon, Greedy Low-TBW I/O Engine, Drives & NTFS Recovery, Auto GitHub Ops, KDE themes & LAN Airdrop."
   }
   </script>
 
@@ -120,14 +133,16 @@
       <img class="logo" src="favicon.svg" alt="KaaL File Explorer Icon">
       <h1>KaaL File Explorer</h1>
       <p class="subtitle">
-        Cross-platform <strong>Rust + Qt 6 / QML</strong> file manager featuring a <strong>Greedy Low-TBW I/O Engine</strong> (0-write CoW copy, solid <code>.tar.zst</code>, adaptive <code>.zip</code>), native Wayland rendering, HDD/USB/SD &amp; NTFS auto-recovery, Auto GitHub Ops, KDE themes &amp; plugins, expandable ribbon toolbars, AES-256-GCM LAN Airdrop, and All-in-One Studio.
+        Cross-platform <strong>Rust + Qt 6 / QML</strong> file manager featuring the <strong>v2.5.0 Zero-Shader Booster Command Palette (<code>Ctrl+K</code>)</strong> (smart search DSL, XXH3 duplicate/cache scanner &amp; auto-organize), <strong>v2.4.0 Noise Cancellation &amp; OBS Capture Studio</strong>, <strong>v2.3.0 Key Bindings &amp; Auto-Updater</strong>, a <strong>Greedy Low-TBW I/O Engine</strong> (0-write CoW copy, solid <code>.tar.zst</code>, adaptive <code>.zip</code>), NTFS auto-recovery, KDE themes, and AES-256-GCM LAN Airdrop.
       </p>
       <div class="badges">
         <span class="pill">Release v2.5.0</span>
         <span class="pill" id="live-dl-pill">Live Downloads: loading...</span>
+        <span class="pill">Booster Palette (Ctrl+K)</span>
+        <span class="pill">Noise Cancel + OBS Studio</span>
+        <span class="pill">Key Bindings &amp; Auto-Updater</span>
         <span class="pill">CoW Copy 1,312 MB/s (0 TBW)</span>
         <span class="pill">50k Files in 1.91s</span>
-        <span class="pill">Noise Cancel + OBS Studio</span>
         <span class="pill">Linux • Windows • macOS</span>
         <span class="pill">MIT OR Apache-2.0</span>
       </div>
@@ -139,8 +154,20 @@
     </header>
 
     <section id="v2-features">
-      <h2>What's New in v2.2.0</h2>
+      <h2>What's New in v2.5.0, v2.4.0 &amp; v2.3.0</h2>
       <div class="grid">
+        <div class="card">
+          <h3>v2.5.0 — Booster Command Palette (<code>Ctrl+K</code>)</h3>
+          <p>Zero-shader flat QML palette (<code>0%</code> idle CPU) with zero-LLM Rust smart search DSL (<code>"pdf &gt;10mb"</code>, <code>"rust modified:today"</code>, <code>"empty folders"</code>, <code>"dup"</code>, <code>"cache"</code>, <code>"org date"</code>), <code>ignore</code> + <code>xxhash-rust</code> 3-stage XXH3 duplicate/cache scanner with lock-free <code>CancelToken</code>, and conflict-checked batch rename/auto-organize preview with Undo.</p>
+        </div>
+        <div class="card">
+          <h3>v2.4.0 — Noise Cancellation &amp; OBS Studio</h3>
+          <p>Explorer Studio adds FFT (<code>afftdn</code>), Non-Local Means (<code>anlmdn</code>), and Hybrid audio/video noise cancellation, Audacity-grade DSP/EQ/waveform editing, nonlinear FFmpeg video editing, and OBS-style screen capture &amp; multi-source audio mixer.</p>
+        </div>
+        <div class="card">
+          <h3>v2.3.0 — Key Bindings &amp; Auto-Updater</h3>
+          <p>Full standard keyboard controls (arrows, <code>Shift+Arrows</code>, <code>Space</code>, <code>Backspace</code>, <code>F2</code>, <code>Delete</code>, type-ahead), Preferences Key Bindings Configurator, and SHA-256-verified GitHub Releases auto-updater with headless <code>--update-daemon</code> mode.</p>
+        </div>
         <div class="card">
           <h3>Greedy CoW &amp; Zero-TBW Batch Copy</h3>
           <p>Uses Same-FS <code>FICLONE</code> reflinks (<code>0.00 MB</code> SSD writes at <code>1,311.9 MB/s</code>), Identical-Sync fingerprint skip (<code>100% TBW saved</code>), and Cross-FS sparse hole punching (<code>1,783.3 MB/s</code>).</p>
@@ -206,7 +233,12 @@ cd KAAL-FILE-EXPLORER &amp;&amp; ./installer.sh</pre>
     </section>
 
     <section id="walkthrough">
-      <h2>Live Operational Walkthrough (Wayland 1280×846 @ 30fps)</h2>
+      <h2>Live Operational Walkthroughs</h2>
+      <h3 style="margin-top: 8px; margin-bottom: 10px;">v2.5.0 — Booster Command Palette (<code>Ctrl+K</code>) &amp; Noise Cancel / OBS Studio</h3>
+      <video class="media-frame" controls preload="metadata" poster="screenshots/booster-search.png" style="margin-bottom: 24px;">
+        <source src="videos/booster-studio-v250.mp4" type="video/mp4">
+      </video>
+      <h3 style="margin-top: 8px; margin-bottom: 10px;">v2.2.0 — Core Explorer &amp; Low-TBW Operational Walkthrough (Wayland 1280×846 @ 30fps)</h3>
       <video class="media-frame" controls preload="metadata" poster="screenshots/main-window.png">
         <source src="videos/workflow.mp4" type="video/mp4">
       </video>
@@ -313,6 +345,26 @@ cd KAAL-FILE-EXPLORER &amp;&amp; ./installer.sh</pre>
     <section id="screenshots">
       <h2>Feature Highlights</h2>
       <div class="gallery">
+        <figure>
+          <img src="screenshots/booster-search.png" alt="v2.5.0 Booster Command Palette Smart Search DSL" loading="lazy">
+          <figcaption><strong>v2.5.0</strong> — Zero-shader Booster Command Palette (<code>Ctrl+K</code>) with instant smart search DSL (<code>"pdf &gt;10mb"</code>, <code>"rust modified:today"</code>, <code>"empty folders"</code>).</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/booster-duplicates-caches.png" alt="v2.5.0 XXH3 3-Stage Duplicate and Cache Scanner" loading="lazy">
+          <figcaption><strong>v2.5.0</strong> — <code>ignore</code> + <code>xxhash-rust</code> 3-stage XXH3 duplicate finder &amp; nested heavy cache scanner with instant abort.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/booster-organize.png" alt="v2.5.0 Safe Batch Rename and Auto-Organize Preview" loading="lazy">
+          <figcaption><strong>v2.5.0</strong> — Conflict-checked batch rename &amp; auto-organize preview (extension, <code>YYYY-MM</code> date, or regex) with one-click Undo.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/studio-noise-cancel-obs.png" alt="v2.4.0 Audio and Video Noise Cancellation and OBS Capture Studio" loading="lazy">
+          <figcaption><strong>v2.4.0</strong> — Explorer Studio with FFT/NLM/Hybrid audio &amp; video noise cancellation, Audacity-grade DSP, and OBS-style capture &amp; mixer.</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/preferences-keybindings-updater.png" alt="v2.3.0 Preferences Key Bindings Configurator and Auto-Updater" loading="lazy">
+          <figcaption><strong>v2.3.0</strong> — Preferences Key Bindings Configurator &amp; SHA-256-verified GitHub Releases auto-updater (<code>--update-daemon</code>).</figcaption>
+        </figure>
         <figure>
           <img src="screenshots/main-window.png" alt="Main Window and Expandable Ribbon" loading="lazy">
           <figcaption>Main workspace with 5-tab Command Ribbon, live Drives Sidebar sizes, timestamps/ratings, and zoom slider.</figcaption>

@@ -39,6 +39,14 @@
       <caption>Drives, USB/SD and NTFS Auto-Recovery Manager</caption>
       <image>https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/drives-manager.png</image>
     </screenshot>
+    <screenshot>
+      <caption>Zero-Shader Booster Command Palette (Ctrl+K) with Smart DSL Search</caption>
+      <image>https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/booster-search.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Explorer Studio with Audio/Video Noise Cancellation and OBS Capture</caption>
+      <image>https://kaal581993.github.io/KAAL-FILE-EXPLORER/screenshots/studio-noise-cancel-obs.png</image>
+    </screenshot>
   </screenshots>
   <releases>
     <release version="2.5.0" date="2026-12-22">

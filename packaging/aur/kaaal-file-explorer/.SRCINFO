@@ -29,6 +29,6 @@ pkgbase = kaaal-file-explorer
 	conflicts = kaaal-file-explorer-bin
 	conflicts = kaaal-file-explorer-git
 	source = kaaal-file-explorer-2.5.0.tar.gz::https://github.com/Kaal581993/KAAL-FILE-EXPLORER/archive/refs/tags/v2.5.0.tar.gz
-	sha256sums = SKIP
+	sha256sums = a2710bb84681f68ceb66a17c8b0cf95656bcbe82eb15fb8ce857c9b9452d2a5f
 
 pkgname = kaaal-file-explorer

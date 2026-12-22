@@ -328,6 +328,24 @@ ApplicationWindow {
                 else if (token === "services") Qt.callLater(function() { downloadServicesDialog.open() })
                 else if (token === "toolbars") Qt.callLater(function() { toolbarConfigDialog.open() })
                 else if (token === "github") Qt.callLater(function() { githubDialog.open() })
+                else if (token === "keybindings") Qt.callLater(function() { preferencesDialog.activeCategory = 7; preferencesDialog.open() })
+                else if (token === "updates") Qt.callLater(function() { preferencesDialog.activeCategory = 8; preferencesDialog.open() })
+                else if (token === "booster") Qt.callLater(function() { boosterPalette.open("auto") })
+                else if (token.indexOf("booster:") === 0) {
+                    var bArgs = token.substring(8)
+                    Qt.callLater(function(argStr) {
+                        var colon = argStr.indexOf(":")
+                        if (colon === -1) {
+                            boosterPalette.open(argStr)
+                        } else {
+                            boosterPalette.open(argStr.substring(0, colon), argStr.substring(colon + 1))
+                        }
+                    }.bind(null, bArgs))
+                }
+                else if (token === "obs") Qt.callLater(function() {
+                    root.openStudioFile("")
+                    Qt.callLater(function() { if (studioLoader.item && studioLoader.item.enterObsMode) studioLoader.item.enterObsMode() })
+                })
             }
         }
     }
