@@ -220,7 +220,7 @@ Automated multi-OS artifacts are published at [`v2.5.0`](https://github.com/Kaal
 | **Ubuntu / Debian (.deb)** | [`kaaal-file-explorer_2.5.0_amd64.deb`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer_2.5.0_amd64.deb) | ![kaaal-file-explorer_2.5.0_amd64.deb](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.5.0/kaaal-file-explorer_2.5.0_amd64.deb?style=flat-square&color=38bdf8&label=dl) | **2** |
 | **Checksums (SHA-256)** | [`SHA256SUMS.txt`](https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/SHA256SUMS.txt) | ![SHA256SUMS.txt](https://img.shields.io/github/downloads/Kaal581993/KAAL-FILE-EXPLORER/v2.5.0/SHA256SUMS.txt?style=flat-square&color=38bdf8&label=dl) | **3** |
 
-> **Auto-updated counter:** Latest `v2.5.0` total: **`16`** • All releases total: **`162`** • Last synced: `2026-12-22T20:14:57Z` (GitHub API increments immediately on every asset download; Shields.io badges update live and [`.github/workflows/update-download-counter.yml`](.github/workflows/update-download-counter.yml) syncs this table hourly).
+> **Auto-updated counter:** Latest `v2.5.0` total: **`16`** • All releases total: **`162`** • Last synced: `2026-12-23T01:05:09Z` (GitHub API increments immediately on every asset download; Shields.io badges update live and [`.github/workflows/update-download-counter.yml`](.github/workflows/update-download-counter.yml) syncs this table hourly).
 <!-- DOWNLOAD_COUNTER_END -->
 
 - **Arch Linux (`[kaal]` Pacman Repo — Live)**:
