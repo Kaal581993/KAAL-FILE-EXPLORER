@@ -2,10 +2,10 @@
   "repository": "Kaal581993/KAAL-FILE-EXPLORER",
   "latest_tag": "v2.5.0",
   "latest_published_at": "2026-12-22T05:42:50Z",
-  "latest_release_downloads": 19,
-  "total_downloads": 165,
+  "latest_release_downloads": 21,
+  "total_downloads": 167,
   "release_count": 9,
-  "updated_at": "2026-12-23T08:24:52Z",
+  "updated_at": "2026-12-24T02:17:27Z",
   "latest_assets": [
     {
       "name": "kaaal-file-explorer-2.5.0-1-x86_64.pkg.tar.zst",
@@ -31,14 +31,14 @@
     {
       "name": "kaaal-file-explorer-2.5.0-windows-x86_64.zip",
       "platform": "Windows (x86_64 Portable .zip)",
-      "downloads": 3,
+      "downloads": 4,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-windows-x86_64.zip",
       "size": 55441107
     },
     {
       "name": "kaaal-file-explorer-2.5.0-x86_64.AppImage",
       "platform": "Linux (x86_64 AppImage)",
-      "downloads": 4,
+      "downloads": 5,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-x86_64.AppImage",
       "size": 55785976
     },
