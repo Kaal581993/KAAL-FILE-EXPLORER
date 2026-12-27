@@ -2,10 +2,10 @@
   "repository": "Kaal581993/KAAL-FILE-EXPLORER",
   "latest_tag": "v2.5.0",
   "latest_published_at": "2026-12-22T05:42:50Z",
-  "latest_release_downloads": 34,
-  "total_downloads": 211,
+  "latest_release_downloads": 36,
+  "total_downloads": 213,
   "release_count": 9,
-  "updated_at": "2026-12-27T14:15:45Z",
+  "updated_at": "2026-12-27T19:27:34Z",
   "latest_assets": [
     {
       "name": "kaaal-file-explorer-2.5.0-1-x86_64.pkg.tar.zst",
@@ -31,7 +31,7 @@
     {
       "name": "kaaal-file-explorer-2.5.0-windows-x86_64.zip",
       "platform": "Windows (x86_64 Portable .zip)",
-      "downloads": 5,
+      "downloads": 6,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/kaaal-file-explorer-2.5.0-windows-x86_64.zip",
       "size": 55441107
     },
@@ -52,7 +52,7 @@
     {
       "name": "SHA256SUMS.txt",
       "platform": "Checksums (SHA-256)",
-      "downloads": 4,
+      "downloads": 5,
       "url": "https://github.com/Kaal581993/KAAL-FILE-EXPLORER/releases/download/v2.5.0/SHA256SUMS.txt",
       "size": 654
     }
