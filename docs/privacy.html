@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — KaaL File Explorer</title>
+  <meta name="description" content="Official privacy policy for KaaL File Explorer covering local-first file management, Capture & Audio (OBS-style recording, webcam, microphone, noise cancellation), local persistence, optional LAN Airdrop, GitHub integration, and auto-updater.">
+  <link rel="canonical" href="https://kaal581993.github.io/KAAL-FILE-EXPLORER/privacy.html">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --border: #23304c;
+      --text: #e9eef8;
+      --muted: #9fb0cc;
+      --accent: #38bdf8;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #14213d 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.68;
+    }
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 32px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 0 0 10px; font-size: 1.25rem; color: var(--accent); }
+    p, li { color: var(--text); }
+    .meta { color: var(--muted); font-size: 0.94rem; margin: 4px 0; }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      background: #0d1424;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 0.9em;
+    }
+    ul { padding-left: 20px; margin: 8px 0 0; }
+    li { margin-bottom: 6px; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 28px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="card">
+      <span class="pill">Zero Telemetry &bull; Local-First</span>
+      <h1>Privacy Policy — KaaL File Explorer</h1>
+      <p class="meta"><strong>Effective Date:</strong> January 1, 2027</p>
+      <p class="meta"><strong>Publisher:</strong> Viral Prajapati (Knowledge Access Autonomous Labs)</p>
+      <p class="meta"><strong>Applies To:</strong> KaaL File Explorer on Linux, Windows, and macOS (<code>MIT OR Apache-2.0</code>)</p>
+      <p class="meta"><strong>Source Repository:</strong> <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER">github.com/Kaal581993/KAAL-FILE-EXPLORER</a></p>
+    </div>
+
+    <div class="card">
+      <h2>1. Overview</h2>
+      <p>
+        KaaL File Explorer is a local-first, open-source desktop file manager, system utility suite, and media/document studio.
+        <strong>We do not operate tracking or telemetry servers, collect usage analytics or crash reports, display advertisements,
+        sell personal data, or upload your files or recordings to the developer.</strong>
+      </p>
+      <p>
+        All file browsing, search, duplicate detection, document editing, image editing, audio/video noise cancellation, and
+        capture workflows execute locally on your device unless you explicitly enable or invoke one of the optional network
+        features documented below.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>2. Capture &amp; Audio Data (Explorer Studio &amp; OBS-Style Capture)</h2>
+      <p>When you explicitly use Explorer Studio&rsquo;s Capture, Audio, Video, or OBS-style Mixer features, the application may access:</p>
+      <ul>
+        <li><strong>Microphone &amp; desktop audio inputs</strong> for recording, live monitoring, noise cancellation, EQ/DSP, and audio editing.</li>
+        <li><strong>Screen/display capture</strong> for screenshots and video recording.</li>
+        <li><strong>Webcam/camera devices</strong> for optional picture-in-picture capture when enabled.</li>
+      </ul>
+      <p><strong>Data handling practices:</strong></p>
+      <ul>
+        <li>Devices are accessed <strong>only</strong> when you refresh devices, preview/audition, take a screenshot, start a recording, or start a user-configured stream.</li>
+        <li>All noise cancellation (<code>afftdn</code>, <code>anlmdn</code>, Hybrid via FFmpeg) and audio/video DSP run <strong>100% locally</strong> on your computer.</li>
+        <li>Captured screenshots and recordings are written <strong>only</strong> to the local save folder you select (for example, your <code>Videos</code> directory). Nothing is sent to the developer.</li>
+        <li>If you explicitly configure an external streaming destination (such as a custom RTMP server URL), audio/video is transmitted directly from your device to that destination and is governed by that service&rsquo;s own privacy policy.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Local Persistence (App-Owned Data Stored on Your Device)</h2>
+      <p>
+        KaaL File Explorer stores app-owned settings locally inside your operating system&rsquo;s user configuration and data
+        directories (such as <code>~/.config/kaal/</code> and <code>~/.local/share/kaaal-file-explorer/</code> on Linux,
+        <code>%APPDATA%</code> on Windows, and <code>~/Library/Application Support/</code> on macOS):
+      </p>
+      <ul>
+        <li>General preferences, theme/color overrides, icon pack choice, and toolbar profiles.</li>
+        <li>Custom keyboard shortcuts configured in the Key Bindings Configurator.</li>
+        <li>Folder color tags, star ratings, and local item metadata.</li>
+        <li>OBS-style scene presets and audio/video DSP defaults.</li>
+        <li>Auto-updater state (last checked version, skipped version, and check interval).</li>
+        <li>Optional local debug logs only when launched with <code>--debug</code>.</li>
+      </ul>
+      <p>You can inspect, export, or delete all locally persisted app data at any time by removing those directories or uninstalling the application.</p>
+    </div>
+
+    <div class="card">
+      <h2>4. Local File Access &amp; Processing</h2>
+      <p>
+        File Explorer operations &mdash; including browsing, copying, compression, Booster (<code>Ctrl+K</code>) DSL search,
+        XXH3 duplicate detection, cache scanning, batch rename/auto-organize previews, and spreadsheet/document/PDF/EPUB/image/video
+        editing &mdash; process your files strictly locally. Drive, USB, SD, and NTFS utilities run local OS tools
+        (such as <code>udisksctl</code> or <code>ntfsfix</code>) only when you explicitly invoke them.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>5. Optional Network &amp; Account Features</h2>
+      <ul>
+        <li><strong>LAN Airdrop Sharing (local network only):</strong> When enabled (disable in Preferences or with <code>--no-sharing</code>), peer discovery uses mDNS (<code>_kaal._tcp</code>) on your local network only and transfers user-selected files directly peer-to-peer with <strong>AES-256-GCM</strong> encryption. No files or peer data pass through developer servers.</li>
+        <li><strong>GitHub Integration (user-initiated):</strong> When you sign in or execute Git/GitHub actions, KaaL File Explorer uses your local <code>gh</code> CLI auth, SSH keys, or user-supplied Personal Access Token strictly to talk directly to <code>github.com</code> / <code>api.github.com</code> on your behalf. Credentials are never sent to any developer server.</li>
+        <li><strong>Auto-Updater (optional):</strong> When enabled under <em>Preferences &rarr; Updates &amp; Daemon</em>, the app queries <code>https://api.github.com/repos/Kaal581993/KAAL-FILE-EXPLORER/releases/latest</code> (and verifies downloads with <code>SHA256SUMS.txt</code>). GitHub receives standard HTTP metadata (such as IP address and User-Agent) under GitHub&rsquo;s Privacy Statement. You can disable automatic checks and the update daemon in Preferences.</li>
+        <li><strong>KDE Store / Download Services (user-initiated):</strong> Only when you open or search the KDE Store panel, requests go directly to <code>https://api.kde-look.org</code> under that service&rsquo;s privacy policy.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>6. Security &amp; Retention</h2>
+      <p>
+        Peer-to-peer LAN transfers are encrypted with AES-256-GCM. Release updates are verified via SHA-256 checksums prior to
+        installation. All app-owned configuration and media outputs remain under your control on your local filesystem until
+        you choose to delete them.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>7. Children&rsquo;s Privacy</h2>
+      <p>KaaL File Explorer does not knowingly collect personal information from children or any other users.</p>
+    </div>
+
+    <div class="card">
+      <h2>8. Changes to This Policy</h2>
+      <p>
+        Any material updates to this policy will be published at this stable URL and committed to the public repository
+        (<a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/PRIVACY.md">PRIVACY.md</a>) with an updated effective date.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>9. Contact</h2>
+      <p>For privacy questions or data-handling inquiries, contact the publisher via:</p>
+      <ul>
+        <li><strong>GitHub Issues:</strong> <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/issues">github.com/Kaal581993/KAAL-FILE-EXPLORER/issues</a></li>
+        <li><strong>Email:</strong> <a href="mailto:viral.prajapati.nmims@gmail.com">viral.prajapati.nmims@gmail.com</a></li>
+      </ul>
+    </div>
+
+    <footer>
+      <a href="./">&larr; Back to KaaL File Explorer</a> &bull;
+      <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/LICENSE">License (MIT OR Apache-2.0)</a> &bull;
+      <a href="https://github.com/Kaal581993/KAAL-FILE-EXPLORER/blob/main/PRIVACY.md">Markdown Source</a>
+    </footer>
+  </main>
+</body>
+</html>

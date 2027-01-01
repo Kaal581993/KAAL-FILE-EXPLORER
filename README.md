@@ -359,6 +359,10 @@ kaaal-file-explorer --no-sharing --debug
 - **QML Lint**: All QML components validated cleanly via `/usr/bin/qmllint qml/*.qml`.
 - **Wayland Operational Capture**: All screenshots and live continuous walkthroughs (`docs/videos/booster-studio-v250.mp4` and `docs/videos/workflow.mp4`, `1280×846 @ 30fps`) captured directly on KDE Plasma Wayland (`WAYLAND_DISPLAY=wayland-1`).
 
+## Privacy Policy
+
+KaaL File Explorer is local-first with zero telemetry, analytics, or advertising. Capture & Audio (OBS-style recording, webcam, microphone, and noise cancellation), file operations, and app-owned settings remain on your device unless you explicitly invoke an optional network feature. See [`PRIVACY.md`](PRIVACY.md) or [Privacy Policy](https://kaal581993.github.io/KAAL-FILE-EXPLORER/privacy.html).
+
 ## License
 
 MIT OR Apache-2.0
